@@ -97,7 +97,7 @@ def test_retrieval_recall_floor():
     for rec in RECS:
         if rec["kb_answerable"] is True and rec["kb_doc_ids"]:
             gold = {canonical_doc(d) for d in rec["kb_doc_ids"]}
-            got = {c.doc for c, _ in r.search(rec["message"])}
+            got = {d for d, _ in r.search_docs(rec["message"])}
             by.setdefault(rec["lang_mode"], []).append(len(gold & got) / len(gold))
     for mode, v in by.items():
         assert sum(v) / len(v) >= 0.9, mode

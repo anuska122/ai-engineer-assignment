@@ -10,10 +10,13 @@ step name comes from which of baseline.py's prompt templates was sent.
 
 from __future__ import annotations
 
+import json
 import time
 
 from pulse.engine import Engine
-from pulse.llm import CallRecord, approx_tokens, load_dotenv, price
+import os
+
+from pulse.llm import BASELINE_MODELS, CallRecord, RateGate, _is_groq, approx_tokens, configure_groq, load_dotenv, price
 
 
 class EngineSystem:
@@ -44,6 +47,16 @@ class BaselineSystem:
 
     def __init__(self, mock: bool):
         load_dotenv()  # baseline.py reads os.environ only; README tells you to fill .env
+        self.notes: list[str] = []
+        if not mock and _is_groq() and os.environ.get("PROVIDER", "").lower() in ("", "groq"):
+            # baseline.py knows OpenAI and Anthropic. Groq is OpenAI-compatible, so it
+            # runs unmodified via OPENAI_BASE_URL, with OPENAI_MODEL (which baseline.py
+            # already reads) set to the large model standing in for its hardcoded gpt-4o.
+            configure_groq()
+            os.environ.setdefault("OPENAI_MODEL", BASELINE_MODELS["groq"])
+            os.environ["PROVIDER"] = "openai"
+            self.notes.append(f"baseline run on Groq via OPENAI_BASE_URL with OPENAI_MODEL={os.environ['OPENAI_MODEL']} "
+                              "(stand-in for its hardcoded gpt-4o); baseline.py unchanged")
         import baseline as B
 
         self.B = B
@@ -52,7 +65,6 @@ class BaselineSystem:
         t0 = time.perf_counter()
         self.kb = B.load_kb()
         self.index_build_s = time.perf_counter() - t0
-        self.notes: list[str] = []
         self._calls: list[CallRecord] = []
         self._contexts: list[list[str]] = []
 
@@ -72,9 +84,11 @@ class BaselineSystem:
         def complete(prompt, usage, temperature=0.7):
             self._step = _baseline_step(prompt)
             self._last_usage = None
+            self._queue = 0.0
             t = time.perf_counter()
             out = orig_complete(prompt, usage, temperature)
-            rec = CallRecord(self._step, self.model, latency_s=round(time.perf_counter() - t, 3))
+            rec = CallRecord(self._step, self.model, latency_s=round(time.perf_counter() - t - self._queue, 3),
+                             queue_s=round(self._queue, 3))
             if self._last_usage:
                 rec.input_tokens, rec.cached_tokens, rec.output_tokens = self._last_usage
             else:  # mock: same approximation baseline.py itself uses
@@ -88,11 +102,28 @@ class BaselineSystem:
         # 3. wrap the SDK call to read real input/output tokens
         if not mock:
             if self.provider.name == "openai":
+                import openai
+
+                # retries handled here, so rate-limit waits are queue time, not latency
+                self.provider._client = self.provider._client.with_options(max_retries=0)
                 api = self.provider._client.chat.completions
-                orig = api.create
+                orig_raw = api.with_raw_response.create
 
                 def create(**kw):
-                    resp = orig(**kw)
+                    need = approx_tokens(json.dumps(kw.get("messages", ""), ensure_ascii=False)) + 1500
+                    for attempt in range(10):
+                        self._queue += RateGate.wait(kw["model"], need)
+                        try:
+                            raw = orig_raw(**kw)
+                            break
+                        except openai.RateLimitError as e:
+                            if "per day" in str(e) or attempt == 9:
+                                raise
+                            pause = float(e.response.headers.get("retry-after") or 5)
+                            time.sleep(pause)
+                            self._queue += pause
+                    RateGate.update(kw["model"], raw.headers)
+                    resp = raw.parse()
                     u = resp.usage
                     cached = getattr(getattr(u, "prompt_tokens_details", None), "cached_tokens", 0) or 0
                     self._last_usage = (u.prompt_tokens - cached, cached, u.completion_tokens)
@@ -144,6 +175,7 @@ class BaselineSystem:
             "calls": [c.to_dict() for c in self._calls],
             "provider_calls": len(self._calls),
             "timings_s": {},
-            "latency_s": round(latency, 4),
+            "queue_s": round(sum(c.queue_s for c in self._calls), 3),
+            "latency_s": round(latency - sum(c.queue_s for c in self._calls), 4),
             "baseline_reported_tokens": out["total_tokens"],
         }

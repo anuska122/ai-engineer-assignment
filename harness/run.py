@@ -27,15 +27,31 @@ ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 
 
-def run_system(system, recs: list[dict], tag: str) -> list[dict]:
-    outs = []
+def run_system(system, recs: list[dict], tag: str, resume: bool = False) -> list[dict]:
     path = RESULTS / f"{tag}_outputs.jsonl"
+    done: dict[str, dict] = {}
+    if resume and path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                o = json.loads(line)
+                if o.get("status") != "error":
+                    done[o["id"]] = o
+        print(f"  resuming: {len(done)} messages already done", flush=True)
+    outs = []
     with path.open("w", encoding="utf-8") as fh:
         for i, r in enumerate(recs, 1):
+            if r["id"] in done:
+                outs.append(done[r["id"]])
+                fh.write(json.dumps(done[r["id"]], ensure_ascii=False) + "\n")
+                continue
             try:
                 o = system.run(r)
             except Exception as e:  # one bad call must not throw away a paid run
                 print(f"  !! {r['id']} failed: {type(e).__name__}: {e}", flush=True)
+                if "per day" in str(e):
+                    print("  daily token quota reached: stopping. Re-run later with --resume.", flush=True)
+                    fh.flush()
+                    raise SystemExit(2)
                 o = {"reply": "", "status": "error", "path": "error", "error": f"{type(e).__name__}: {e}",
                      "lead_fields": {}, "reply_language": None, "retrieved": [], "context": "",
                      "guard_flags": [], "calls": [], "provider_calls": 0, "timings_s": {}, "latency_s": None}
@@ -227,7 +243,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--system", choices=["engine", "baseline"])
     ap.add_argument("--context", choices=["retrieved", "full"], default="retrieved")
-    ap.add_argument("--k", type=int, default=5)
+    ap.add_argument("--k", type=int, default=4, help="documents of context (retrieved mode)")
+    ap.add_argument("--resume", action="store_true",
+                    help="keep finished messages in an existing outputs file and run only the rest "
+                         "(free-tier daily token caps can stop a run part-way)")
     ap.add_argument("--model", help="engine model override")
     ap.add_argument("--tag")
     ap.add_argument("--mock", action="store_true")
@@ -261,7 +280,7 @@ def main() -> None:
         print(f"== {tag}: {system.name} / {system.model}", flush=True)
         meta = {"system": system.name, "model": system.model, "started": time.strftime("%Y-%m-%d %H:%M"),
                 "index_build_s": system.index_build_s, "mock": args.mock, "k": args.k}
-        outs = run_system(system, recs, tag)
+        outs = run_system(system, recs, tag, args.resume)
         meta["notes"] = list(getattr(system, "notes", []))
         evaluate(tag, outs, meta, not args.no_judge, args.mock)
     if args.all:

@@ -185,7 +185,7 @@ def unsupported_numbers(reply: str, sources: str) -> list:
 class Engine:
     name = "engine"
 
-    def __init__(self, mock: bool = False, context_mode: str = "retrieved", k: int = 5,
+    def __init__(self, mock: bool = False, context_mode: str = "retrieved", k: int = 4,
                  model: str | None = None) -> None:
         t0 = time.perf_counter()
         self.retriever = Retriever()
@@ -219,14 +219,14 @@ class Engine:
         if history and len(message.split()) < 6:
             last_customer = next((m["text"] for m in reversed(history) if m["role"] == "customer"), "")
             query = f"{last_customer} {message}"
-        hits = self.retriever.search(query, k=self.k)
+        hits = self.retriever.search_docs(query, k_docs=self.k)
         timings["retrieve"] = time.perf_counter() - t
 
         if self.context_mode == "full":
             context = "(the whole knowledge base is in the system prompt)"
             seen_context = self.retriever.full_text()
         else:
-            context = "\n\n".join(f"[{c.doc} :: {c.section}]\n{c.text}" for c, _ in hits) or "(no matching documents)"
+            context = "\n\n".join(f"[{d}]\n{self.retriever.doc_text(d)}" for d, _ in hits) or "(no matching documents)"
             seen_context = context
         seen_context += "\n\n" + ESCALATION
 
@@ -243,7 +243,8 @@ class Engine:
                 f"Reply in: {LANG_INSTRUCTION[lang]}\n"
                 f"Lead details still missing: {', '.join(missing) or 'none'}"
             )
-            raw, rec = self.llm.complete("answer", self.system, user, max_tokens=400,
+            # room for reasoning models' hidden tokens; the prompt caps the visible reply at ~60 words
+            raw, rec = self.llm.complete("answer", self.system, user, max_tokens=1200,
                                          mock_reply=_mock_answer(lang, hits))
             calls.append(rec)
             data = parse_json(raw) or {"answerable": "yes", "reply": raw}
@@ -263,13 +264,15 @@ class Engine:
             "path": path,
             "lead_fields": leads.as_dict(),
             "reply_language": lang,
-            "retrieved": [f"{c.doc}#{c.section}" for c, _ in hits],
+            "retrieved": [d for d, _ in hits],
             "context": seen_context,
             "guard_flags": guard_flags,
             "calls": [c.to_dict() for c in calls],
             "provider_calls": len(calls),
             "timings_s": {k: round(v, 5) for k, v in timings.items()},
-            "latency_s": round(time.perf_counter() - t0, 4),
+            # rate-limit queueing (free-tier keys) is reported separately, not as latency
+            "queue_s": round(sum(c.queue_s for c in calls), 3),
+            "latency_s": round(time.perf_counter() - t0 - sum(c.queue_s for c in calls), 4),
         }
 
 
@@ -283,5 +286,5 @@ def _fallback(lang: str) -> str:
 
 def _mock_answer(lang: str, hits) -> str:
     import json
-    src = hits[0][0].section if hits else "nothing"
+    src = hits[0][0] if hits else "nothing"
     return json.dumps({"answerable": "yes" if hits else "no", "reply": f"[mock {lang}] answer from {src}"})

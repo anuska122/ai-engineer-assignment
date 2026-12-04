@@ -141,6 +141,27 @@ class Retriever:
         # model to answer from something irrelevant
         return [(c, s) for c, s in ranked[:k] if s >= top * min_ratio]
 
+    def search_docs(self, query: str, k_docs: int = 4, min_ratio: float = 0.0) -> list[tuple[str, float]]:
+        """Rank sections, return whole DOCUMENTS (by their best section).
+
+        Section-level context failed on kb/04: a "Premium at Jhamsikhel" query
+        pulled the surcharge section but not the plan table that holds the base
+        price, so the model said it did not know. Every KB doc is under ~900
+        tokens, so sending whole docs costs little and keeps tables together.
+        """
+        toks = expand_query(query) if self.expand else tokenize(query)
+        best: dict[str, float] = {}
+        for c, s in zip(self.chunks, self.index.score(toks)):
+            best[c.doc] = max(best.get(c.doc, 0.0), s)
+        ranked = sorted(best.items(), key=lambda x: -x[1])
+        if not ranked or ranked[0][1] <= 0:
+            return []
+        top = ranked[0][1]
+        return [(d, s) for d, s in ranked[:k_docs] if s >= top * min_ratio]
+
+    def doc_text(self, name: str) -> str:
+        return (KB_DIR / name).read_text(encoding="utf-8").strip()
+
     def full_text(self) -> str:
         names = sorted({c.doc for c in self.chunks})
         return "\n\n".join(f"[{n}]\n" + (KB_DIR / n).read_text(encoding="utf-8").strip() for n in names)

@@ -32,15 +32,20 @@ def sets() -> dict[str, list[tuple[str, str, set[str]]]]:
     return {"eval set": ev, "held-out": ho}
 
 
-def evaluate(r: Retriever, items, k: int):
+def evaluate(r: Retriever, items, k: int, docs: bool = False):
     full, anyhit, ctx = defaultdict(list), defaultdict(list), []
     misses = []
     for q, mode, gold in items:
-        res = r.search(q, k=k)
-        got = {c.doc for c, _ in res}
+        if docs:
+            names = [d for d, _ in r.search_docs(q, k_docs=k)]
+            got = set(names)
+            ctx.append(sum(approx_tokens(r.doc_text(d)) for d in names))
+        else:
+            res = r.search(q, k=k)
+            got = {c.doc for c, _ in res}
+            ctx.append(sum(approx_tokens(c.text) for c, _ in res))
         full[mode].append(len(gold & got) / len(gold))
         anyhit[mode].append(bool(gold & got))
-        ctx.append(sum(approx_tokens(c.text) for c, _ in res))
         if not gold & got:
             misses.append(q)
     return full, anyhit, sum(ctx) / len(ctx), misses
@@ -63,10 +68,17 @@ def main() -> None:
                 allv = [x for v in full.values() for x in v]
                 out.append(f"| BM25 k={k} {'+ expansion' if expand else 'no expansion'} | " + " | ".join(cells)
                            + f" | {sum(allv) / len(allv):.2f} | {ctx:.0f} |")
+        for k in (3, 4):
+            r = Retriever(expand=True)
+            full, _, ctx, _ = evaluate(r, items, k, docs=True)
+            cells = [f"{sum(full[m]) / len(full[m]):.2f}" if full.get(m) else "-" for m in ("en", "ne_deva", "ne_latin", "mixed")]
+            allv = [x for v in full.values() for x in v]
+            out.append(f"| **whole docs, top {k} (engine)** + expansion | " + " | ".join(cells)
+                       + f" | {sum(allv) / len(allv):.2f} | {ctx:.0f} |")
         out.append(f"| whole English KB in prompt | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | {full_kb} |")
         r = Retriever(expand=True)
-        _, _, _, misses = evaluate(r, items, 5)
-        out.append(f"\nNo gold doc retrieved at k=5 with expansion: {misses or 'none'}\n")
+        _, _, _, misses = evaluate(r, items, 4, docs=True)
+        out.append(f"\nEngine config (top 4 docs): no gold doc retrieved for {misses or 'none'}\n")
     out.append("Token counts are estimates (1 token ~ 4 Latin chars / 1.5 Devanagari chars); "
                "the live runs report the provider's own counts.")
     text = "\n".join(out) + "\n"
