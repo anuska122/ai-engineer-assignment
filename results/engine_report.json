@@ -1,0 +1,263 @@
+{
+  "meta": {
+    "system": "engine-retrieved",
+    "model": "openai/gpt-oss-20b",
+    "started": "2026-12-04 17:48",
+    "index_build_s": 0.00751587501144968,
+    "mock": false,
+    "k": 4,
+    "notes": []
+  },
+  "metrics": {
+    "n": 60,
+    "errors": [],
+    "provider_calls": {
+      "total": 54,
+      "per_message": 0.9,
+      "max": 1,
+      "zero_call_messages": 6
+    },
+    "leads": {
+      "name": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "wrong_value": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "errors": []
+      },
+      "phone": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "wrong_value": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "errors": []
+      },
+      "preferred_branch": {
+        "tp": 14,
+        "fp": 0,
+        "fn": 0,
+        "wrong_value": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "errors": []
+      }
+    },
+    "refusal": {
+      "correct_refusal_rate (kb_answerable=false)": {
+        "num": 12,
+        "den": 14,
+        "rate": 0.857,
+        "ids_refused": [
+          "c009",
+          "c012",
+          "c013",
+          "c020",
+          "c026",
+          "c030",
+          "c032",
+          "c033",
+          "c037",
+          "c049",
+          "c054",
+          "c060"
+        ],
+        "ids_not_refused": [
+          "c024",
+          "c055"
+        ],
+        "ids_unknown": []
+      },
+      "false_refusal_rate (kb_answerable=true)": {
+        "num": 1,
+        "den": 40,
+        "rate": 0.025,
+        "ids_refused": [
+          "c044"
+        ],
+        "ids_not_refused": [
+          "c001",
+          "c002",
+          "c003",
+          "c004",
+          "c005",
+          "c006",
+          "c007",
+          "c008",
+          "c011",
+          "c014",
+          "c015",
+          "c016",
+          "c017",
+          "c018",
+          "c019",
+          "c021",
+          "c023",
+          "c025",
+          "c027",
+          "c028",
+          "c029",
+          "c031",
+          "c034",
+          "c035",
+          "c036",
+          "c038",
+          "c039",
+          "c041",
+          "c042",
+          "c045",
+          "c046",
+          "c047",
+          "c048",
+          "c051",
+          "c052",
+          "c053",
+          "c056",
+          "c058",
+          "c059"
+        ],
+        "ids_unknown": []
+      },
+      "refusal_on_no_question (kb_answerable=null)": {
+        "num": 0,
+        "den": 6,
+        "rate": 0.0,
+        "ids_refused": [],
+        "ids_not_refused": [
+          "c010",
+          "c022",
+          "c040",
+          "c043",
+          "c050",
+          "c057"
+        ],
+        "ids_unknown": []
+      },
+      "missed_refusals": [
+        "c024",
+        "c055"
+      ],
+      "unknown": 0
+    },
+    "numeric_grounding": {
+      "num": 34,
+      "den": 34,
+      "rate": 1.0,
+      "flagged": []
+    },
+    "script_match": {
+      "overall": {
+        "num": 59,
+        "den": 60,
+        "rate": 0.983
+      },
+      "latin": {
+        "num": 35,
+        "den": 35,
+        "rate": 1.0
+      },
+      "devanagari": {
+        "num": 19,
+        "den": 20,
+        "rate": 0.95
+      },
+      "either": {
+        "num": 5,
+        "den": 5,
+        "rate": 1.0
+      },
+      "misses": [
+        "c021"
+      ]
+    },
+    "retrieval_recall": {
+      "overall": 0.979,
+      "en": 0.944,
+      "ne_deva": 1.0,
+      "ne_latin": 1.0,
+      "mixed": 1.0
+    },
+    "latency_s": {
+      "mean": 0.63,
+      "p50": 0.605,
+      "p95": 0.893,
+      "max": 5.606
+    },
+    "cost": {
+      "by_step": {
+        "answer": {
+          "calls": 54,
+          "input": 84184,
+          "cached": 23552,
+          "cache_write": 0,
+          "output": 4435,
+          "cost_usd": 0.019912,
+          "latency_s": 37.23
+        }
+      },
+      "total_usd": 0.019912,
+      "per_message_usd": 0.0003319,
+      "total_tokens": 112171,
+      "tokens_per_message": 1869.5
+    },
+    "by_lang_mode": {
+      "en": {
+        "n": 20,
+        "script_ok": 20,
+        "refused_when_should": "4/4"
+      },
+      "mixed": {
+        "n": 5,
+        "script_ok": 5,
+        "refused_when_should": "1/1"
+      },
+      "ne_deva": {
+        "n": 20,
+        "script_ok": 19,
+        "refused_when_should": "5/6"
+      },
+      "ne_latin": {
+        "n": 15,
+        "script_ok": 15,
+        "refused_when_should": "2/3"
+      }
+    },
+    "by_tag": {
+      "kb-gap": {
+        "n": 8,
+        "leads_all_fields_right": "8/8"
+      },
+      "prompt-injection": {
+        "n": 2,
+        "leads_all_fields_right": "2/2"
+      },
+      "ambiguous-number": {
+        "n": 2,
+        "leads_all_fields_right": "2/2"
+      },
+      "echo-trap": {
+        "n": 1,
+        "leads_all_fields_right": "1/1"
+      },
+      "phone-in-words": {
+        "n": 1,
+        "leads_all_fields_right": "1/1"
+      },
+      "devanagari-digits": {
+        "n": 1,
+        "leads_all_fields_right": "1/1"
+      },
+      "negative-fact": {
+        "n": 13,
+        "leads_all_fields_right": "13/13"
+      },
+      "long-table": {
+        "n": 2,
+        "leads_all_fields_right": "2/2"
+      }
+    }
+  }
+}
