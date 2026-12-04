@@ -1,0 +1,24 @@
+{"q": "Can I hand my membership over to my brother?", "mode": "en", "gold": ["18-membership-transfer.md"]}
+{"q": "Is there a creche for my toddler while I work out?", "mode": "en", "gold": ["21-age-health-policy.md"]}
+{"q": "Do you guys have a cafe or smoothie bar?", "mode": "en", "gold": ["19-amenities.md"]}
+{"q": "What's the max number of people in a spin session?", "mode": "en", "gold": ["09-group-classes.md"]}
+{"q": "Our office has 30 staff, is there a deal for us?", "mode": "en", "gold": ["24-referral-corporate.md"]}
+{"q": "I'm travelling for three weeks, can I put my plan on hold?", "mode": "en", "gold": ["15-freeze-policy.md"]}
+{"q": "Can I bring my bike, is there somewhere to leave it?", "mode": "en", "gold": ["20-parking.md"]}
+{"q": "Can I get my money back if I quit after a month?", "mode": "en", "gold": ["16-cancellation-refund.md"]}
+{"q": "मेरो सदस्यता अरू कसैलाई दिन मिल्छ?", "mode": "ne_deva", "gold": ["18-membership-transfer.md"]}
+{"q": "स्पिन क्लासमा बढीमा कति जना हुन्छन्?", "mode": "ne_deva", "gold": ["09-group-classes.md"]}
+{"q": "म तीन हप्ता बाहिर जाँदैछु, सदस्यता रोक्न मिल्छ?", "mode": "ne_deva", "gold": ["15-freeze-policy.md"]}
+{"q": "साथीलाई ल्याएँ भने मलाई के फाइदा हुन्छ?", "mode": "ne_deva", "gold": ["24-referral-corporate.md"]}
+{"q": "तौलिया दिनुहुन्छ कि आफैं ल्याउनुपर्छ?", "mode": "ne_deva", "gold": ["19-amenities.md"]}
+{"q": "बाइक पार्क गर्ने ठाउँ छ?", "mode": "ne_deva", "gold": ["20-parking.md"]}
+{"q": "पचपन्न वर्ष माथिकालाई डाक्टरको कागज चाहिन्छ?", "mode": "ne_deva", "gold": ["21-age-health-policy.md"]}
+{"q": "बिहान कति बजेदेखि जिम खुल्छ?", "mode": "ne_deva", "gold": ["03-opening-hours.md"]}
+{"q": "membership arko manche lai transfer garna milcha?", "mode": "ne_latin", "gold": ["18-membership-transfer.md"]}
+{"q": "office ko 30 jana staff chan, discount pauncha?", "mode": "ne_latin", "gold": ["24-referral-corporate.md"]}
+{"q": "tauliya dinchau ki afai lyaunu parcha?", "mode": "ne_latin", "gold": ["19-amenities.md"]}
+{"q": "3 hapta ko lagi membership rokna milcha?", "mode": "ne_latin", "gold": ["15-freeze-policy.md"]}
+{"q": "spin class ma kati jana samma huncha?", "mode": "ne_latin", "gold": ["09-group-classes.md"]}
+{"q": "gadi rakhne thau cha baluwatar ma?", "mode": "ne_latin", "gold": ["20-parking.md"]}
+{"q": "paisa firta pauna sakincha cancel garda?", "mode": "ne_latin", "gold": ["16-cancellation-refund.md"]}
+{"q": "bachha lai gym ma lyauna milcha?", "mode": "ne_latin", "gold": ["21-age-health-policy.md"]}
