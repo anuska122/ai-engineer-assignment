@@ -32,7 +32,13 @@ def run_system(system, recs: list[dict], tag: str) -> list[dict]:
     path = RESULTS / f"{tag}_outputs.jsonl"
     with path.open("w", encoding="utf-8") as fh:
         for i, r in enumerate(recs, 1):
-            o = system.run(r)
+            try:
+                o = system.run(r)
+            except Exception as e:  # one bad call must not throw away a paid run
+                print(f"  !! {r['id']} failed: {type(e).__name__}: {e}", flush=True)
+                o = {"reply": "", "status": "error", "path": "error", "error": f"{type(e).__name__}: {e}",
+                     "lead_fields": {}, "reply_language": None, "retrieved": [], "context": "",
+                     "guard_flags": [], "calls": [], "provider_calls": 0, "timings_s": {}, "latency_s": 0.0}
             o["id"] = r["id"]
             outs.append(o)
             fh.write(json.dumps(o, ensure_ascii=False) + "\n")
@@ -47,7 +53,10 @@ def judge_outputs(outs: list[dict], recs: list[dict], tag: str, mock: bool) -> t
     verdicts = {}
     for o in outs:
         r = by_id[o["id"]]
-        verdicts[o["id"]] = judge.judge(o["context"], r["message"], o["reply"], r.get("reference_answer"))
+        try:
+            verdicts[o["id"]] = judge.judge(o["context"], r["message"], o["reply"], r.get("reference_answer"))
+        except Exception as e:
+            print(f"  !! judge failed on {o['id']}: {type(e).__name__}: {e}", flush=True)
     with (RESULTS / f"{tag}_judge.jsonl").open("w", encoding="utf-8") as fh:
         for k, v in verdicts.items():
             fh.write(json.dumps({"id": k, **v}, ensure_ascii=False) + "\n")
@@ -68,6 +77,9 @@ def render(tag: str, meta: dict, m: dict, m_orig: dict | None) -> str:
     a = L_.append
     a(f"# Eval report: {tag}\n")
     a(f"- system: `{meta['system']}`, model `{meta['model']}`, run {meta['started']}, {m['n']} messages")
+    errs = m.get("errors") or []
+    if errs:
+        a(f"- **{len(errs)} messages errored and are scored as failures: {errs}**")
     a(f"- labels: corrected (label_corrections.json); judge: `{meta.get('judge_model', 'none')}`")
     for n in meta.get("notes", []):
         a(f"- note: {n}")

@@ -76,7 +76,7 @@ def score(outputs: list[dict], labels: list[dict], verdicts: dict[str, dict] | N
     outs = {o["id"]: o for o in outputs}
     labels = [r for r in labels if r["id"] in outs]
     verdicts = verdicts or {}
-    m: dict = {"n": len(labels)}
+    m: dict = {"n": len(labels), "errors": [r["id"] for r in labels if outs[r["id"]].get("status") == "error"]}
 
     # ---- budget
     calls = [outs[r["id"]]["provider_calls"] for r in labels]

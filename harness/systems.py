@@ -104,15 +104,18 @@ class BaselineSystem:
                 orig = api.create
 
                 def create(**kw):
+                    # baseline.py hardcodes temperature=0.7. The current anthropic SDK has
+                    # no such argument (TypeError before any request is sent) and current
+                    # Claude models reject non-default values with a 400. Either way the
+                    # unmodified baseline cannot run on Anthropic; drop the argument, say so.
                     try:
                         resp = orig(**kw)
-                    except anthropic.BadRequestError as e:
-                        # Current Claude models reject a non-default temperature. The
-                        # baseline hardcodes 0.7; drop it rather than crash, and say so.
-                        if "temperature" not in str(e):
+                    except (TypeError, anthropic.BadRequestError) as e:
+                        if "temperature" not in str(e) or "temperature" not in kw:
                             raise
-                        kw.pop("temperature", None)
-                        note = "anthropic rejected temperature=0.7; baseline calls re-sent without it"
+                        kw.pop("temperature")
+                        note = (f"baseline.py passes temperature=0.7, which this anthropic SDK/model rejects "
+                                f"({type(e).__name__}); the adapter re-sends without it")
                         if note not in self.notes:
                             self.notes.append(note)
                         resp = orig(**kw)
