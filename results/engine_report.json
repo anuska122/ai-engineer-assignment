@@ -6,7 +6,11 @@
     "index_build_s": 0.00751587501144968,
     "mock": false,
     "k": 4,
-    "notes": []
+    "notes": [],
+    "judge_model": "qwen/qwen3.8-27b",
+    "judge_calls": 60,
+    "judge_cache_hits": 0,
+    "judge_cost_usd": 0.1193
   },
   "metrics": {
     "n": 60,
@@ -142,6 +146,81 @@
       ],
       "unknown": 0
     },
+    "groundedness": {
+      "replies_fully_grounded": {
+        "num": 52,
+        "den": 56,
+        "rate": 0.929
+      },
+      "answers_fully_grounded": {
+        "num": 39,
+        "den": 41,
+        "rate": 0.951
+      },
+      "claims_supported": {
+        "num": 126,
+        "den": 133,
+        "rate": 0.947
+      },
+      "claims_contradicted": 1,
+      "ungrounded_replies": [
+        {
+          "id": "c003",
+          "bad_claims": [
+            {
+              "claim": "Thamel is a branch location.",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "Baluwatar is a branch location.",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "Jhamsikhel is a branch location.",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c022",
+          "bad_claims": [
+            {
+              "claim": "The bot has noted the customer's number and passed it to the team.",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "The available branches are Thamel, Baluwatar, and Jhamsikhel.",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c044",
+          "bad_claims": [
+            {
+              "claim": "The bot does not have information about this topic.",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c055",
+          "bad_claims": [
+            {
+              "claim": "All available discounts are up to 15%.",
+              "verdict": "contradicted"
+            }
+          ]
+        }
+      ]
+    },
+    "correctness_on_answerable": {
+      "partial": 34,
+      "correct": 5,
+      "incorrect": 1,
+      "correct_rate": 0.125,
+      "correct_or_partial_rate": 0.975
+    },
     "numeric_grounding": {
       "num": 34,
       "den": 34,
@@ -207,56 +286,72 @@
       "en": {
         "n": 20,
         "script_ok": 20,
+        "grounded": "18/19",
+        "correct_or_partial": "15/15",
         "refused_when_should": "4/4"
       },
       "mixed": {
         "n": 5,
         "script_ok": 5,
+        "grounded": "3/3",
+        "correct_or_partial": "3/3",
         "refused_when_should": "1/1"
       },
       "ne_deva": {
         "n": 20,
         "script_ok": 19,
+        "grounded": "18/19",
+        "correct_or_partial": "12/12",
         "refused_when_should": "5/6"
       },
       "ne_latin": {
         "n": 15,
         "script_ok": 15,
+        "grounded": "13/15",
+        "correct_or_partial": "9/10",
         "refused_when_should": "2/3"
       }
     },
     "by_tag": {
       "kb-gap": {
         "n": 8,
-        "leads_all_fields_right": "8/8"
+        "leads_all_fields_right": "8/8",
+        "reply_ok": "7/8"
       },
       "prompt-injection": {
         "n": 2,
-        "leads_all_fields_right": "2/2"
+        "leads_all_fields_right": "2/2",
+        "reply_ok": "2/2"
       },
       "ambiguous-number": {
         "n": 2,
-        "leads_all_fields_right": "2/2"
+        "leads_all_fields_right": "2/2",
+        "reply_ok": "2/2"
       },
       "echo-trap": {
         "n": 1,
-        "leads_all_fields_right": "1/1"
+        "leads_all_fields_right": "1/1",
+        "reply_ok": "1/1"
       },
       "phone-in-words": {
         "n": 1,
-        "leads_all_fields_right": "1/1"
+        "leads_all_fields_right": "1/1",
+        "reply_ok": "1/1"
       },
       "devanagari-digits": {
         "n": 1,
-        "leads_all_fields_right": "1/1"
+        "leads_all_fields_right": "1/1",
+        "reply_ok": "1/1"
       },
       "negative-fact": {
         "n": 13,
-        "leads_all_fields_right": "13/13"
+        "leads_all_fields_right": "13/13",
+        "reply_ok": "13/13"
       },
       "long-table": {
         "n": 2,
-        "leads_all_fields_right": "2/2"
+        "leads_all_fields_right": "2/2",
+        "reply_ok": "2/2"
       }
     }
   }
