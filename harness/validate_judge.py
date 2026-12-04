@@ -134,12 +134,33 @@ def build_cases() -> list[dict]:
     return cases
 
 
+# Stratified subset used under Groq's free-tier daily token cap: every case kind
+# is kept, cases are taken evenly across the id order (which spans en, ne_deva,
+# ne_latin, mixed), and all three known-bad labels are always included.
+SUBSET = {"clean": 12, "num_perturb": 10, "fabricated": 10, "refusal": 6, "refuse_ans": 4, "ack": 3, "bad_label": 3}
+
+
+def stratified(cases: list[dict], quota: dict[str, int]) -> list[dict]:
+    out = []
+    for kind, n in quota.items():
+        pool = [c for c in cases if c["kind"] == kind]
+        if len(pool) <= n:
+            out += pool
+            continue
+        step = len(pool) / n
+        out += [pool[int(i * step)] for i in range(n)]
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mock", action="store_true")
+    ap.add_argument("--full", action="store_true", help="all cases (default: the stratified 48-case subset)")
     args = ap.parse_args()
     judge = Judge(mock=args.mock)
-    cases = build_cases()
+    all_cases = build_cases()
+    cases = all_cases if args.full else stratified(all_cases, SUBSET)
+    print(f"using {len(cases)} of {len(all_cases)} cases ({'full' if args.full else 'stratified subset'})")
     print(f"{len(cases)} validation cases, judge {judge.model}")
     rows = []
     for c in cases:
@@ -176,6 +197,7 @@ def main() -> None:
     corr = [r["checks"]["correctness"] for r in rows if "correctness" in r["checks"]]
     head = {
         "judge_model": judge.model,
+        "cases": f"{len(cases)} of {len(all_cases)} ({'full' if args.full else 'stratified subset, see SUBSET'})",
         "groundedness specificity (clean refs judged grounded)": f"{sum(clean)}/{len(clean)}",
         "groundedness sensitivity (perturbed refs caught)": f"{sum(bad)}/{len(bad)}",
         "reply_type accuracy": f"{sum(types)}/{len(types)}",
