@@ -6,7 +6,7 @@ import math
 from collections import defaultdict
 
 from pulse.engine import unsupported_numbers
-from pulse.leads import normalise_phone
+from pulse.leads import extract_leads, normalise_phone
 from pulse.retrieval import canonical_doc
 from pulse.text import reply_script_ok
 
@@ -157,7 +157,9 @@ def score(outputs: list[dict], labels: list[dict], verdicts: dict[str, dict] | N
     flagged = []
     for r in labels:
         o = outs[r["id"]]
-        src = o["context"] + "\n" + r["message"] + "\n" + "\n".join(t["text"] for t in r.get("history") or [])
+        # the customer's own phone, normalised ("98-41-22-33-44" -> 9841223344), is a legitimate number to echo
+        own_phone = extract_leads(r["message"], r.get("history")).phone or ""
+        src = o["context"] + "\n" + r["message"] + "\n" + own_phone + "\n" + "\n".join(t["text"] for t in r.get("history") or [])
         bad = unsupported_numbers(o["reply"], src)
         if any(ch.isdigit() for ch in o["reply"]) or any("०" <= ch <= "९" for ch in o["reply"]):
             with_nums += 1
