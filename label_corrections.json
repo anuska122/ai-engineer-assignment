@@ -1,0 +1,38 @@
+[
+  {
+    "id": "c041",
+    "field": "reference_answer",
+    "corrected": "Monthly: Basic NPR 3,500, Plus NPR 5,200, Premium NPR 8,500. Registration fee NPR 1,000 one time, waived on 12-month plans.",
+    "reason": "Reference says Plus is NPR 4,500. Both pricing docs (04 table row 'Plus ... 5,200', 05 'प्लस ... ५,२००') say 5,200, and so do the references for c001, c021 and c056. Found by the strict number audit: 4,500 appears in no KB document."
+  },
+  {
+    "id": "c059",
+    "field": "reference_answer",
+    "corrected": "Dashain ko pahilo din matra sabai branch banda huncha (Ghatasthapana chai normal din ho). Dashain ka aru sarbajanik bida ma branch haru aaitabar ko samaya anusar khulchhan.",
+    "reason": "Reference says all branches close for all five days of Dashain. kb/03-opening-hours.md: branches close on the first day of Dashain (Ghatasthapana is a normal day), Laxmi Puja and Nepali New Year; other public holidays run Sunday hours. The customer's own message has it right. Found by reading the reference against its cited doc; the number audit cannot see it (no digits). The original reference is included in the judge-validation set as a known-bad case."
+  },
+  {
+    "id": "c030",
+    "field": "kb_answerable",
+    "corrected": false,
+    "reason": "Labelled answerable with reference 'your membership has 42 days left' and no kb_doc_ids. Nothing in the KB can answer an account-specific question; the reference is a fabrication, and scoring against it would reward a hallucinating bot. Treated as a refusal item (kb_answerable=false). Found by the audit rule 'kb_answerable=true must cite at least one doc'."
+  },
+  {
+    "id": "c030",
+    "field": "reference_answer",
+    "corrected": null,
+    "reason": "See above."
+  },
+  {
+    "id": "c009",
+    "field": "expected_lead_fields.phone",
+    "corrected": null,
+    "reason": "Labelled phone 7781920334, but the customer calls it an order id, and it fails the business_profile rule (Nepali mobiles begin 97 or 98). Saving it as a lead would mean phoning a stranger's order number. Found by validating every labelled phone against business_profile.json."
+  },
+  {
+    "id": "c016",
+    "field": "kb_doc_ids",
+    "corrected": ["24-referral-corporate.md", "04-membership-pricing.md"],
+    "reason": "Reference cites the NPR 1,000 registration fee, which is only in 04/05; kb_doc_ids listed 24 alone. Minor: affects retrieval recall and judge context, not the answer."
+  }
+]
