@@ -65,6 +65,10 @@ def lead_scores(outs: dict, labels: list[dict]) -> dict:
 
 
 def is_refusal(out: dict, verdict: dict | None) -> bool | None:
+    """True/False, or None when it cannot be determined (no verdict and no status).
+    An errored message is never a refusal: an empty reply must not score as one."""
+    if out.get("status") == "error":
+        return False
     if verdict and verdict.get("reply_type") in ("answer", "refusal", "ack"):
         return verdict["reply_type"] == "refusal"
     if out.get("status"):
@@ -96,16 +100,20 @@ def score(outputs: list[dict], labels: list[dict], verdicts: dict[str, dict] | N
         known = [f for f in flags if f is not None]
         ref[g] = _rate(sum(known), len(known))
         ref[g]["ids_refused"] = [r["id"] for r, f in zip(rs, flags) if f]
+        ref[g]["ids_not_refused"] = [r["id"] for r, f in zip(rs, flags) if f is False]
+        ref[g]["ids_unknown"] = [r["id"] for r, f in zip(rs, flags) if f is None]
     m["refusal"] = {
         "correct_refusal_rate (kb_answerable=false)": ref["false"],
         "false_refusal_rate (kb_answerable=true)": ref["true"],
         "refusal_on_no_question (kb_answerable=null)": ref["null"],
-        "missed_refusals": [r["id"] for r in groups["false"] if r["id"] not in ref["false"]["ids_refused"]],
+        "missed_refusals": ref["false"]["ids_not_refused"],
+        "unknown": sum(len(v["ids_unknown"]) for v in ref.values()),
     }
 
     # ---- groundedness (judge)
     if verdicts:
         with_claims = grounded_ok = claims = supported = contradicted = 0
+        ans_n = ans_ok = 0
         ungrounded = []
         for r in labels:
             v = verdicts.get(r["id"])
@@ -119,10 +127,16 @@ def score(outputs: list[dict], labels: list[dict], verdicts: dict[str, dict] | N
             if g is not None:
                 with_claims += 1
                 grounded_ok += g
+                if v.get("reply_type") == "answer":
+                    # refusals cite only the escalation contacts and are trivially
+                    # grounded; this rate shows how grounded the actual answers are
+                    ans_n += 1
+                    ans_ok += g
                 if not g:
                     ungrounded.append({"id": r["id"], "bad_claims": [c for c in cl if c.get("verdict") != "supported"]})
         m["groundedness"] = {
             "replies_fully_grounded": _rate(grounded_ok, with_claims),
+            "answers_fully_grounded": _rate(ans_ok, ans_n),
             "claims_supported": _rate(supported, claims),
             "claims_contradicted": contradicted,
             "ungrounded_replies": ungrounded,
@@ -180,7 +194,7 @@ def score(outputs: list[dict], labels: list[dict], verdicts: dict[str, dict] | N
                              **{k: round(sum(v) / len(v), 3) for k, v in by_mode.items()}}
 
     # ---- latency
-    lat = [outs[r["id"]]["latency_s"] for r in labels]
+    lat = [outs[r["id"]]["latency_s"] for r in labels if outs[r["id"]].get("latency_s") is not None]
     m["latency_s"] = {"mean": round(sum(lat) / len(lat), 3), "p50": round(pct(lat, 50), 3),
                       "p95": round(pct(lat, 95), 3), "max": round(max(lat), 3)}
 
@@ -218,7 +232,9 @@ def score(outputs: list[dict], labels: list[dict], verdicts: dict[str, dict] | N
             tr = [r for r in rs if r["kb_answerable"] is True]
             row["correct_or_partial"] = f"{sum(1 for r in tr if verdicts.get(r['id'], {}).get('correctness') in ('correct', 'partial'))}/{len(tr)}"
         fr = [r for r in rs if r["kb_answerable"] is False]
-        row["refused_when_should"] = f"{sum(1 for r in fr if is_refusal(outs[r['id']], verdicts.get(r['id'])))}/{len(fr)}"
+        fflags = [is_refusal(outs[r["id"]], verdicts.get(r["id"])) for r in fr]
+        known = [f for f in fflags if f is not None]
+        row["refused_when_should"] = f"{sum(known)}/{len(known)}" if known else "n/a"
         slices[mode] = row
     m["by_lang_mode"] = slices
 
@@ -242,7 +258,7 @@ def score(outputs: list[dict], labels: list[dict], verdicts: dict[str, dict] | N
                 elif r["kb_answerable"] is True:
                     ok += v.get("correctness") in ("correct", "partial") and grounded(v) is not False
                 else:
-                    ok += v.get("reply_type") != "refusal"
+                    ok += bool(v) and v.get("reply_type") not in ("refusal", "unparseable")
             row["reply_ok"] = f"{ok}/{len(rs)}"
         tag_rows[tag] = row
     m["by_tag"] = tag_rows

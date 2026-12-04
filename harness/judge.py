@@ -44,7 +44,7 @@ Return only JSON:
 
 def _key(model: str, context: str, message: str, reply: str, reference: str | None) -> str:
     h = hashlib.sha256()
-    for part in (PROMPT_VERSION, model, context, message, reply, reference or ""):
+    for part in (PROMPT_VERSION, JUDGE_SYSTEM, model, context, message, reply, reference or ""):
         h.update(part.encode("utf-8"))
         h.update(b"\x00")
     return h.hexdigest()
@@ -75,9 +75,10 @@ class Judge:
         raw, rec = self.llm.complete("judge", JUDGE_SYSTEM, user, max_tokens=1500,
                                      mock_reply=json.dumps({"reply_type": "answer", "claims": [], "correctness": "n/a"}))
         self.calls.append(rec)
-        verdict = parse_json(raw) or {"reply_type": "unparseable", "claims": [], "correctness": "n/a", "raw": raw}
+        parsed = parse_json(raw)
+        verdict = parsed or {"reply_type": "unparseable", "claims": [], "correctness": "n/a", "raw": raw}
         verdict.setdefault("claims", [])
-        if not self.llm.mock:
+        if parsed and not self.llm.mock:  # a parse failure is retried next time, not cached
             self._cache[key] = verdict
             CACHE.parent.mkdir(exist_ok=True)
             with CACHE.open("a", encoding="utf-8") as fh:

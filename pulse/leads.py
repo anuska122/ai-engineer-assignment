@@ -227,11 +227,15 @@ def extract_leads(message: str, history: list[dict] | None = None) -> Leads:
     customer our WhatsApp number and the customer repeats it back, that is an
     echo, not a lead (eval item c040 is built around exactly this).
     """
-    echoed = set()
+    echoed: set[str] = set()
     for turn in history or []:
         if turn.get("role") == "bot":
             for run in _digit_runs(to_ascii_digits(turn["text"])):
-                echoed.add(normalise_phone("".join(t[0] for t in run)))
+                # every contiguous sub-run, not just the whole run: "9841234567 (4 hours)"
+                # must register 9841234567, not 98412345674
+                for i in range(len(run)):
+                    for j in range(i + 1, len(run) + 1):
+                        echoed.add(normalise_phone("".join(t[0] for t in run[i:j])))
     out = Leads()
     out.phone, pspan = extract_phone(message, exclude=echoed)
     out.name, nspan = extract_name(message)

@@ -70,11 +70,24 @@ def test_routing_matches_no_question_labels():
 
 
 # ---------------------------------------------------------------- guard
-def test_guard_allows_derived_and_flags_invented():
-    ctx = "Premium 8,500 per month. Jhamsikhel surcharge NPR 500. Student 15% off Plus 5,200."
-    assert unsupported_numbers("Premium at Jhamsikhel is NPR 9,000 a month.", ctx) == []
-    assert unsupported_numbers("Plus with student discount is NPR 4,420.", ctx) == []
+def test_guard_allows_shown_arithmetic_and_flags_invented():
+    ctx = ("Premium 8,500 per month. Jhamsikhel surcharge NPR 500. Student 15% off. Plus 5,200. "
+           "Basic 3,500. Locker 800. Yoga 07:00 and 18:00.")
+    # arithmetic is fine when the reply shows its operands
+    assert unsupported_numbers("Premium is 8,500 plus the 500 surcharge, so NPR 9,000.", ctx) == []
+    assert unsupported_numbers("Plus is 5,200; with the 15% student discount, 4,420.", ctx) == []
+    # a bare derived number is not: 4,300 == 3,500 + 800 but is not Basic's price
+    assert unsupported_numbers("Basic is NPR 4,300.", ctx) == [4300.0]
     assert unsupported_numbers("Premium is NPR 7,999.", ctx) == [7999.0]
+    # clock times are checked as whole units, 12-hour equivalent allowed
+    assert unsupported_numbers("Yoga is at 7:00 and 6:00 pm.", ctx) == []
+    assert unsupported_numbers("Yoga is at 9:00.", ctx) == ["9:00"]
+
+
+def test_echo_trap_with_trailing_digit_word():
+    for bot in ("call Ram at 9841234567 (4 hours response)", "Thamel ko number 9841234567 cha"):
+        hist = [{"role": "bot", "text": bot}]
+        assert extract_leads("ok 9841234567 ma call garchu", hist).phone is None
 
 
 # ---------------------------------------------------------------- retrieval floor per language mode

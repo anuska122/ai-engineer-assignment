@@ -99,3 +99,25 @@ def test_judge_live_path_and_cache(fake_env):
     v2 = Judge(mock=False).judge("ctx", "msg", "reply", "ref")  # fresh instance reads the disk cache
     assert v1 == v2 and v1["reply_type"] == "answer"
     assert len(j.calls) == 1
+
+
+def test_errored_message_is_not_a_refusal_and_has_no_latency():
+    from harness.metrics import score
+    import harness.labels as L
+    recs = [r for r in L.load() if r["kb_answerable"] is False][:2]
+    outs = [{"id": r["id"], "reply": "", "status": "error", "path": "error", "lead_fields": {}, "retrieved": [],
+             "context": "", "guard_flags": [], "calls": [], "provider_calls": 0, "latency_s": None} for r in recs]
+    outs[1].update(status="refused", reply="I don't know", latency_s=1.0)
+    m = score(outs, recs, {recs[0]["id"]: {"reply_type": "refusal", "claims": []}})
+    assert m["errors"] == [recs[0]["id"]]
+    rr = m["refusal"]["correct_refusal_rate (kb_answerable=false)"]
+    assert rr["num"] == 1 and rr["den"] == 2          # the errored one counts as a miss
+    assert m["latency_s"]["mean"] == 1.0              # and does not pull latency down
+
+
+@pytest.mark.parametrize("fake_env", ["anthropic"], indirect=True)
+def test_unparseable_judge_output_is_not_cached(fake_env, monkeypatch):
+    j = Judge(mock=False)
+    monkeypatch.setattr(j.llm, "complete", lambda *a, **k: ("not json", __import__("pulse.llm", fromlist=["x"]).CallRecord("judge", "m")))
+    assert j.judge("c", "m", "r")["reply_type"] == "unparseable"
+    assert not judge_mod.CACHE.exists() or "unparseable" not in judge_mod.CACHE.read_text()

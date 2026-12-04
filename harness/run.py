@@ -38,7 +38,9 @@ def run_system(system, recs: list[dict], tag: str) -> list[dict]:
                 print(f"  !! {r['id']} failed: {type(e).__name__}: {e}", flush=True)
                 o = {"reply": "", "status": "error", "path": "error", "error": f"{type(e).__name__}: {e}",
                      "lead_fields": {}, "reply_language": None, "retrieved": [], "context": "",
-                     "guard_flags": [], "calls": [], "provider_calls": 0, "timings_s": {}, "latency_s": 0.0}
+                     "guard_flags": [], "calls": [], "provider_calls": 0, "timings_s": {}, "latency_s": None}
+                paid = [c.to_dict() for c in getattr(system, "_calls", [])]  # calls billed before the crash
+                o["calls"], o["provider_calls"] = paid, len(paid)
             o["id"] = r["id"]
             outs.append(o)
             fh.write(json.dumps(o, ensure_ascii=False) + "\n")
@@ -53,6 +55,8 @@ def judge_outputs(outs: list[dict], recs: list[dict], tag: str, mock: bool) -> t
     verdicts = {}
     for o in outs:
         r = by_id[o["id"]]
+        if o.get("status") == "error":
+            continue  # scored as a failure in metrics, never judged
         try:
             verdicts[o["id"]] = judge.judge(o["context"], r["message"], o["reply"], r.get("reference_answer"))
         except Exception as e:
@@ -94,10 +98,14 @@ def render(tag: str, meta: dict, m: dict, m_orig: dict | None) -> str:
         a(f"| replies fully grounded (judge) | {fmt_rate(m['groundedness']['replies_fully_grounded'])} |")
         a(f"| claims supported (judge) | {fmt_rate(m['groundedness']['claims_supported'])}, contradicted {m['groundedness']['claims_contradicted']} |")
         c = m["correctness_on_answerable"]
-        a(f"| answerable items correct / correct-or-partial (judge vs reference) | {c['correct_rate']:.1%} / {c['correct_or_partial_rate']:.1%} |")
+        if c.get("correct_rate") is not None:
+            a(f"| answerable items correct / correct-or-partial (judge vs reference) | {c['correct_rate']:.1%} / {c['correct_or_partial_rate']:.1%} |")
+        a(f"| answers fully grounded (reply_type=answer only) | {fmt_rate(m['groundedness']['answers_fully_grounded'])} |")
     a(f"| numeric grounding (deterministic) | {fmt_rate(m['numeric_grounding'])} |")
     r = m["refusal"]
     a(f"| correct-refusal rate (kb_answerable=false) | {fmt_rate(r['correct_refusal_rate (kb_answerable=false)'])} |")
+    if r.get("unknown"):
+        a(f"| refusal could not be determined (no judge verdict / no status) | {r['unknown']} items, excluded from the rates above |")
     a(f"| false-refusal rate (kb_answerable=true) | {fmt_rate(r['false_refusal_rate (kb_answerable=true)'])} |")
     a(f"| refused when no question asked (null) | {fmt_rate(r['refusal_on_no_question (kb_answerable=null)'])} |")
     a(f"| script match | {fmt_rate(m['script_match']['overall'])} |")
@@ -187,6 +195,7 @@ def compare(tags: list[str]) -> None:
         ("latency mean (s)", lambda r: r["metrics"]["latency_s"]["mean"]),
         ("latency p95 (s)", lambda r: r["metrics"]["latency_s"]["p95"]),
         ("replies fully grounded", lambda r: fmt_rate(r["metrics"].get("groundedness", {}).get("replies_fully_grounded"))),
+        ("answers fully grounded (excl. refusals)", lambda r: fmt_rate(r["metrics"].get("groundedness", {}).get("answers_fully_grounded"))),
         ("claims supported", lambda r: fmt_rate(r["metrics"].get("groundedness", {}).get("claims_supported"))),
         ("claims contradicted", lambda r: r["metrics"].get("groundedness", {}).get("claims_contradicted", "n/a")),
         ("answerable: correct", lambda r: r["metrics"].get("correctness_on_answerable", {}).get("correct_rate", "n/a")),
