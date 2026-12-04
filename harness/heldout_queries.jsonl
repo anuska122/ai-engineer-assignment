@@ -1,0 +1,36 @@
+{"q": "Do you take Amex cards?", "mode": "en", "gold": ["13-payment-methods.md"]}
+{"q": "How long can I pause my membership for?", "mode": "en", "gold": ["15-freeze-policy.md"]}
+{"q": "Can my 13 year old come with me to work out?", "mode": "en", "gold": ["21-age-health-policy.md"]}
+{"q": "What address is the Baluwatar gym at?", "mode": "en", "gold": ["02-locations.md"]}
+{"q": "Is there a towel service?", "mode": "en", "gold": ["19-amenities.md"]}
+{"q": "When is HIIT at Thamel?", "mode": "en", "gold": ["10-class-schedule.md"]}
+{"q": "If I refer a friend what do I get?", "mode": "en", "gold": ["24-referral-corporate.md"]}
+{"q": "Can I give my membership to my brother?", "mode": "en", "gold": ["18-membership-transfer.md"]}
+{"q": "Where can I park my car near Jhamsikhel?", "mode": "en", "gold": ["20-parking.md"]}
+{"q": "Are you open on Laxmi Puja?", "mode": "en", "gold": ["03-opening-hours.md"]}
+{"q": "Do you have tennis courts?", "mode": "en", "gold": ["01-about.md"]}
+{"q": "What's the email for customer support?", "mode": "en", "gold": ["25-contact.md"]}
+{"q": "चेकबाट भुक्तानी गर्न मिल्छ?", "mode": "ne_deva", "gold": ["13-payment-methods.md"]}
+{"q": "सदस्यता केही हप्ता रोक्न मिल्छ?", "mode": "ne_deva", "gold": ["15-freeze-policy.md"]}
+{"q": "पर्सनल ट्रेनरको १० सत्रको प्याकेज कति हो?", "mode": "ne_deva", "gold": ["11-personal-training.md"]}
+{"q": "झम्सिखेलमा गाडी पार्क गर्ने ठाउँ छ?", "mode": "ne_deva", "gold": ["20-parking.md"]}
+{"q": "लक्ष्मी पूजाको दिन जिम खुल्छ?", "mode": "ne_deva", "gold": ["03-opening-hours.md"]}
+{"q": "स्पिन क्लास कुन दिन हुन्छ?", "mode": "ne_deva", "gold": ["10-class-schedule.md"]}
+{"q": "साथीलाई ल्याएँ भने के पाइन्छ?", "mode": "ne_deva", "gold": ["24-referral-corporate.md"]}
+{"q": "१२ महिनाको योजना ३ महिनापछि रद्द गरे पैसा फिर्ता हुन्छ?", "mode": "ne_deva", "gold": ["16-cancellation-refund.md"]}
+{"q": "थमेल शाखा कहाँ पर्छ?", "mode": "ne_deva", "gold": ["02-locations.md"]}
+{"q": "महिला प्रशिक्षक हुनुहुन्छ?", "mode": "ne_deva", "gold": ["22-women-only-hours.md"]}
+{"q": "लकर भाडामा पाइन्छ?", "mode": "ne_deva", "gold": ["04-membership-pricing.md", "19-amenities.md"]}
+{"q": "दिनको पास कति हो?", "mode": "ne_deva", "gold": ["04-membership-pricing.md"]}
+{"q": "cheque bata tirna milcha?", "mode": "ne_latin", "gold": ["13-payment-methods.md"]}
+{"q": "membership kehi din rokna milcha?", "mode": "ne_latin", "gold": ["15-freeze-policy.md"]}
+{"q": "pt package ko rate kati ho?", "mode": "ne_latin", "gold": ["11-personal-training.md"]}
+{"q": "jhamsikhel ma car park garne thau cha?", "mode": "ne_latin", "gold": ["20-parking.md"]}
+{"q": "laxmi puja ma gym khulcha?", "mode": "ne_latin", "gold": ["03-opening-hours.md"]}
+{"q": "spin class kun din huncha?", "mode": "ne_latin", "gold": ["10-class-schedule.md"]}
+{"q": "sathi lai refer gare k paincha?", "mode": "ne_latin", "gold": ["24-referral-corporate.md"]}
+{"q": "1 barsa ko plan cancel garda paisa firta huncha?", "mode": "ne_latin", "gold": ["16-cancellation-refund.md"]}
+{"q": "thamel branch kata parcha?", "mode": "ne_latin", "gold": ["02-locations.md"]}
+{"q": "mahila trainer hunuhuncha?", "mode": "ne_latin", "gold": ["22-women-only-hours.md"]}
+{"q": "locker bhada ma paincha?", "mode": "ne_latin", "gold": ["04-membership-pricing.md", "19-amenities.md"]}
+{"q": "day pass kati ho?", "mode": "ne_latin", "gold": ["04-membership-pricing.md"]}
