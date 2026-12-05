@@ -63,10 +63,10 @@ python -m harness.run --all --mock --no-judge
 - **Answers are short on purpose.** 39 of 40 are correct or partially complete, with 1
   wrong. A 60-word cap leaves out secondary facts like the registration fee. A longer-answer
   prompt added contradictions, so I chose grounded over exhaustive.
-- **Held-out sets keep me honest.** I tuned the prompt once on these 60 messages (it was
-  turning "the KB doesn't say" into "we don't have that"), and the routing keyword list
-  includes words from them. That is why retrieval is also scored on two held-out sets
-  written before each change (§3).
+- **Answer quality is in-sample; retrieval is not.** I tuned the prompt once on these 60
+  messages (it was turning "the KB doesn't say" into "we don't have that"), and the routing
+  keyword list includes words from them. Retrieval, where most of the tuning happened, is
+  also scored on two held-out sets written before each change (§3).
 - **Judge metrics are engine-only.** The free judge quota went on validating the judge and
   grading the engine. `python -m harness.run --rescore baseline` completes the baseline from
   its committed outputs.
@@ -134,7 +134,8 @@ didn't fit the free quota before the deadline.
 
 ## 5. Problems in the data, and requirements I'd question
 
-Found by `python -m harness.labels` and by reading; the judge flagged the same items.
+Found by `python -m harness.labels` and by reading. The judge independently flagged the
+three wrong reference answers (c041, c059, c030).
 - **c041 (likely the deliberate one).** The reference says Plus costs NPR 4,500; both price
   documents say 5,200. My audit could only explain 4,500 as 3,500 + 1,000, a reminder that a
   check allowing arithmetic can hide an error.
