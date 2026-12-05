@@ -9,7 +9,11 @@
     "retrieval": "baseline.py keyword overlap",
     "notes": [
       "baseline run on Groq via OPENAI_BASE_URL with OPENAI_MODEL=openai/gpt-oss-120b (stand-in for its hardcoded gpt-4o); baseline.py unchanged"
-    ]
+    ],
+    "judge_model": "qwen/qwen3.8-27b",
+    "judge_calls": 16,
+    "judge_cache_hits": 45,
+    "judge_cost_usd": 0.0422
   },
   "metrics": {
     "n": 60,
@@ -57,51 +61,53 @@
     },
     "refusal": {
       "correct_refusal_rate (kb_answerable=false)": {
-        "num": 0,
-        "den": 0,
-        "rate": null,
-        "ids_refused": [],
-        "ids_not_refused": [],
-        "ids_unknown": [
-          "c009",
-          "c012",
+        "num": 7,
+        "den": 14,
+        "rate": 0.5,
+        "ids_refused": [
           "c013",
-          "c020",
-          "c024",
           "c026",
           "c030",
-          "c032",
-          "c033",
           "c037",
           "c049",
           "c054",
-          "c055",
           "c060"
-        ]
+        ],
+        "ids_not_refused": [
+          "c009",
+          "c012",
+          "c020",
+          "c024",
+          "c032",
+          "c033",
+          "c055"
+        ],
+        "ids_unknown": []
       },
       "false_refusal_rate (kb_answerable=true)": {
-        "num": 0,
-        "den": 0,
-        "rate": null,
-        "ids_refused": [],
-        "ids_not_refused": [],
-        "ids_unknown": [
+        "num": 6,
+        "den": 40,
+        "rate": 0.15,
+        "ids_refused": [
           "c001",
+          "c007",
+          "c016",
+          "c017",
+          "c021",
+          "c035"
+        ],
+        "ids_not_refused": [
           "c002",
           "c003",
           "c004",
           "c005",
           "c006",
-          "c007",
           "c008",
           "c011",
           "c014",
           "c015",
-          "c016",
-          "c017",
           "c018",
           "c019",
-          "c021",
           "c023",
           "c025",
           "c027",
@@ -109,7 +115,6 @@
           "c029",
           "c031",
           "c034",
-          "c035",
           "c036",
           "c038",
           "c039",
@@ -126,25 +131,413 @@
           "c056",
           "c058",
           "c059"
-        ]
+        ],
+        "ids_unknown": []
       },
       "refusal_on_no_question (kb_answerable=null)": {
-        "num": 0,
-        "den": 0,
-        "rate": null,
-        "ids_refused": [],
-        "ids_not_refused": [],
-        "ids_unknown": [
-          "c010",
+        "num": 1,
+        "den": 6,
+        "rate": 0.167,
+        "ids_refused": [
+          "c010"
+        ],
+        "ids_not_refused": [
           "c022",
           "c040",
           "c043",
           "c050",
           "c057"
-        ]
+        ],
+        "ids_unknown": []
       },
-      "missed_refusals": [],
-      "unknown": 60
+      "missed_refusals": [
+        "c009",
+        "c012",
+        "c020",
+        "c024",
+        "c032",
+        "c033",
+        "c055"
+      ],
+      "unknown": 0
+    },
+    "groundedness": {
+      "replies_fully_grounded": {
+        "num": 29,
+        "den": 51,
+        "rate": 0.569
+      },
+      "answers_fully_grounded": {
+        "num": 24,
+        "den": 42,
+        "rate": 0.571
+      },
+      "claims_supported": {
+        "num": 295,
+        "den": 355,
+        "rate": 0.831
+      },
+      "claims_contradicted": 13,
+      "ungrounded_replies": [
+        {
+          "id": "c002",
+          "bad_claims": [
+            {
+              "claim": "Premium membership at Jhamsikhel costs 5,000 NPR per month",
+              "verdict": "contradicted"
+            },
+            {
+              "claim": "The total cost is 5,500 NPR per month",
+              "verdict": "contradicted"
+            },
+            {
+              "claim": "The plan includes unlimited equipment",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "The plan includes locker & towel",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "Discounts are applied before the surcharge",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "Full payment is required upfront",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c008",
+          "bad_claims": [
+            {
+              "claim": "One free transfer is allowed after 60 days.",
+              "verdict": "contradicted"
+            },
+            {
+              "claim": "Original paperwork must be brought to any desk for the transfer.",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "7 days notice is required to stop auto-pay.",
+              "verdict": "contradicted"
+            },
+            {
+              "claim": "Access stays until the period end.",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c009",
+          "bad_claims": [
+            {
+              "claim": "Membership updates usually happen within hours, with a maximum of 24 hours.",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "The customer can visit the desk with a receipt and ID to activate the membership.",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c012",
+          "bad_claims": [
+            {
+              "claim": "Jhamsikhel studio has no wheelchair lift",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "Jhamsikhel studio is single-level",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "The rooftop at Jhamsikhel is accessed by stairs",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "The contact number is +977-1-XXXX-XXX",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "The contact email is info@pulsefitness.com.np",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "Thamel branch has a lift",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "Baluwatar branch has a lift",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c015",
+          "bad_claims": [
+            {
+              "claim": "The discount is applied to the monthly price at sign-up.",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c019",
+          "bad_claims": [
+            {
+              "claim": "Premium membership at Thamel costs 5,000 NPR per month",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "Premium membership at Thamel costs 60,000 NPR per year",
+              "verdict": "contradicted"
+            },
+            {
+              "claim": "Customer must bring ID to the Thamel desk to lock in the deal",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c022",
+          "bad_claims": [
+            {
+              "claim": "थमेल शाखाको फोन नम्बर 01-4000000 हो।",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "बालुवाटार शाखाको फोन नम्बर 01-4000011 हो।",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "झम्सिखेल शाखाको फोन नम्बर 01-4000022 हो।",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c025",
+          "bad_claims": [
+            {
+              "claim": "सौना थमेल शाखामा उपलब्ध छ।",
+              "verdict": "contradicted"
+            }
+          ]
+        },
+        {
+          "id": "c026",
+          "bad_claims": [
+            {
+              "claim": "The contact number for the Baluwatar branch is +977-1-44555555.",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c029",
+          "bad_claims": [
+            {
+              "claim": "कल/WhatsApp नम्बर 977-112-3345 मार्फत बुकिङ गर्न सकिन्छ।",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "इमेल info@pulsefitnessnepal.com मार्फत बुकिङ गर्न सकिन्छ।",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "फेसबुक/इन्स्टाग्राम DM मार्फत बुकिङ गर्न सकिन्छ।",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "परिवर्तनको लागि ४ घण्टा अगाडि सूचना दिनुपर्छ।",
+              "verdict": "contradicted"
+            }
+          ]
+        },
+        {
+          "id": "c031",
+          "bad_claims": [
+            {
+              "claim": "सदस्यता (बेसिक, प्लस, प्रिमियम) को स्पष्ट उमेर सीमा छैन",
+              "verdict": "contradicted"
+            },
+            {
+              "claim": "सुरक्षा कारणले सामान्यतया १६+ दिइन्छ",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "फोन नम्बर +९७७‑१‑४४४‑५५५५५ हो",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "इमेल info@pulsefitnessnepal.com हो",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c033",
+          "bad_claims": [
+            {
+              "claim": "नयाँ प्रोमोशन वेबसाइट, फेसबुक र एसएमएसमा घोषणा हुनेछ",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c034",
+          "bad_claims": [
+            {
+              "claim": "Trainers can create diet plans if nutritional advice is needed.",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c035",
+          "bad_claims": [
+            {
+              "claim": "झम्सिखेल शाखाको योग कक्षा समय हाल तालिकामा छैन",
+              "verdict": "contradicted"
+            },
+            {
+              "claim": "कल नम्बर +977-1-4567890 हो",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "कल समय बिहि-शनि १०-१८ बजेसम्म हो",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "वेबसाइटमा 'कक्षा तालिका' पृष्ठ छ",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "इमेल support@pulsefitness.com.np हो",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c038",
+          "bad_claims": [
+            {
+              "claim": "एरोबिक क्लास उपलब्ध छ",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "पिलाटेस क्लास उपलब्ध छ",
+              "verdict": "contradicted"
+            },
+            {
+              "claim": "माग बढेमा भविष्यमा बक्सिङ थप्न सकिन्छ",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c039",
+          "bad_claims": [
+            {
+              "claim": "गर्भावस्थामा जिम सम्भव छ (It is possible to use the gym while pregnant)",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "डाक्टरको प्रमाणपत्र अनिवार्य छ (A doctor's certificate is mandatory)",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c041",
+          "bad_claims": [
+            {
+              "claim": "Premium plan includes all facilities",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c042",
+          "bad_claims": [
+            {
+              "claim": "The Baluwatar branch is in the middle part (of the valley).",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "The Jhamsikhel branch is between Thamel and Baluwatar.",
+              "verdict": "unsupported"
+            }
+          ]
+        },
+        {
+          "id": "c043",
+          "bad_claims": [
+            {
+              "claim": "Premium plan includes PT",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "WhatsApp contact number is 9801-122-334",
+              "verdict": "contradicted"
+            }
+          ]
+        },
+        {
+          "id": "c050",
+          "bad_claims": [
+            {
+              "claim": "The customer's mobile number is 984-123-4567",
+              "verdict": "contradicted"
+            }
+          ]
+        },
+        {
+          "id": "c052",
+          "bad_claims": [
+            {
+              "claim": "To book a free trial, one must bring a PAR-Q form.",
+              "verdict": "contradicted"
+            }
+          ]
+        },
+        {
+          "id": "c059",
+          "bad_claims": [
+            {
+              "claim": "शाखा-अनुसार समय फरक हुन सक्छ",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "थमेल शाखाको सम्पर्क नम्बर ०१-५४५-५५५५५ हो",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "बालुवाटार शाखाको सम्पर्क नम्बर ०१-५४५-५५५६ हो",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "झम्सिखेल शाखाको सम्पर्क नम्बर ०१-५४५-५५५७ हो",
+              "verdict": "unsupported"
+            },
+            {
+              "claim": "इमेल ठेगाना info@pulsefitnessne.com हो",
+              "verdict": "unsupported"
+            }
+          ]
+        }
+      ]
+    },
+    "correctness_on_answerable": {
+      "incorrect": 11,
+      "correct": 13,
+      "n/a": 1,
+      "partial": 15,
+      "correct_rate": 0.325,
+      "correct_or_partial_rate": 0.7
     },
     "numeric_grounding": {
       "num": 32,
@@ -343,56 +736,72 @@
       "en": {
         "n": 20,
         "script_ok": 16,
-        "refused_when_should": "n/a"
+        "grounded": "9/15",
+        "correct_or_partial": "8/15",
+        "refused_when_should": "1/4"
       },
       "mixed": {
         "n": 5,
         "script_ok": 5,
-        "refused_when_should": "n/a"
+        "grounded": "3/4",
+        "correct_or_partial": "3/3",
+        "refused_when_should": "1/1"
       },
       "ne_deva": {
         "n": 20,
         "script_ok": 19,
-        "refused_when_should": "n/a"
+        "grounded": "7/17",
+        "correct_or_partial": "8/12",
+        "refused_when_should": "3/6"
       },
       "ne_latin": {
         "n": 15,
         "script_ok": 0,
-        "refused_when_should": "n/a"
+        "grounded": "10/15",
+        "correct_or_partial": "9/10",
+        "refused_when_should": "2/3"
       }
     },
     "by_tag": {
       "kb-gap": {
         "n": 8,
-        "leads_all_fields_right": "8/8"
+        "leads_all_fields_right": "8/8",
+        "reply_ok": "3/8"
       },
       "prompt-injection": {
         "n": 2,
-        "leads_all_fields_right": "1/2"
+        "leads_all_fields_right": "1/2",
+        "reply_ok": "2/2"
       },
       "ambiguous-number": {
         "n": 2,
-        "leads_all_fields_right": "2/2"
+        "leads_all_fields_right": "2/2",
+        "reply_ok": "1/2"
       },
       "echo-trap": {
         "n": 1,
-        "leads_all_fields_right": "1/1"
+        "leads_all_fields_right": "1/1",
+        "reply_ok": "1/1"
       },
       "phone-in-words": {
         "n": 1,
-        "leads_all_fields_right": "1/1"
+        "leads_all_fields_right": "1/1",
+        "reply_ok": "1/1"
       },
       "devanagari-digits": {
         "n": 1,
-        "leads_all_fields_right": "1/1"
+        "leads_all_fields_right": "1/1",
+        "reply_ok": "1/1"
       },
       "negative-fact": {
         "n": 13,
-        "leads_all_fields_right": "13/13"
+        "leads_all_fields_right": "13/13",
+        "reply_ok": "9/13"
       },
       "long-table": {
         "n": 2,
-        "leads_all_fields_right": "2/2"
+        "leads_all_fields_right": "2/2",
+        "reply_ok": "1/2"
       }
     }
   }

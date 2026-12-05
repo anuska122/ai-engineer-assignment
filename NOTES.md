@@ -5,6 +5,7 @@
 - **One model call at most** per message (0.90 on average), versus 4–5 in the baseline.
 - **Plain code** handles leads, language detection, routing and a numeric honesty check.
 - **6.7× cheaper** per message (3.4× from the architecture alone) and **about 10× faster**.
+- **Fully grounded replies** rise from 57% to 93%, and wrong answers fall from 11 to 1 of 40.
 - **Phone precision** rises from 0.88 to 1.00.
 - **The judge was validated** before I trusted it, and I found **four problems** in the
   labelled data.
@@ -49,9 +50,9 @@ python -m harness.run --all --mock --no-judge
 | numbers traced to sources | 32/43 | 34/34 (the guard enforces this) |
 | reply in the customer's script | 40/60 (5 empty replies) | **59/60** |
 | retrieval recall | 0.73 | **0.98** |
-| replies fully grounded (judge) | not judged | 52/56; 1 contradicted claim in 133 |
-| refusals correct / false | not judged | 12/14 / 1/40 |
-| answers correct / partial / incorrect | not judged | 5 / 34 / 1 of 40 |
+| replies fully grounded (judge) | 29/51; 13 contradicted claims in 355 | **52/56; 1 contradicted claim in 133** |
+| refusals correct / false | 7/14 / 6/40 | **12/14 / 1/40** |
+| answers correct / partial / incorrect | 13 / 15 / 11 of 40 (+1 empty) | 5 / 34 / **1** of 40 |
 
 **How to read these numbers:**
 - **The saving is mostly architecture, not model choice.** The baseline runs unmodified on
@@ -67,9 +68,11 @@ python -m harness.run --all --mock --no-judge
   messages (it was turning "the KB doesn't say" into "we don't have that"), and the routing
   keyword list includes words from them. Retrieval, where most of the tuning happened, is
   also scored on two held-out sets written before each change (§3).
-- **Judge metrics are engine-only.** The free judge quota went on validating the judge and
-  grading the engine. `python -m harness.run --rescore baseline` completes the baseline from
-  its committed outputs.
+- **The baseline invents details.** Its unsupported claims include phone numbers and emails
+  that appear nowhere in the KB (c012, c029, c035, c059) and a wrong Premium price (c002,
+  c019). Its `translate` and `shorten` steps rewrite text without seeing the sources.
+- **It is fully correct more often (13 vs 5) because its replies are about twice as long**
+  (37 words vs 17). It is also wrong 11 times to my 1. For a support bot, a short right answer beats a complete wrong one.
 
 ## 2. What I chose not to use a model for
 

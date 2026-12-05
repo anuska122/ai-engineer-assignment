@@ -9,19 +9,17 @@
 | tokens / message | 4200.1 | 1869.5 |
 | latency mean (s) | 6.83 | 0.63 |
 | latency p95 (s) | 10.835 | 0.893 |
-| replies fully grounded | n/a | 92.9% (52/56) |
-| answers fully grounded (excl. refusals) | n/a | 95.1% (39/41) |
-| claims supported | n/a | 94.7% (126/133) |
-| claims contradicted | n/a | 1 |
-| answerable: correct | n/a | 0.125 |
-| answerable: correct or partial | n/a | 0.975 |
-| correct-refusal rate | n/a | 85.7% (12/14) |
-| false-refusal rate | n/a | 2.5% (1/40) |
+| replies fully grounded | 56.9% (29/51) | 92.9% (52/56) |
+| answers fully grounded (excl. refusals) | 57.1% (24/42) | 95.1% (39/41) |
+| claims supported | 83.1% (295/355) | 94.7% (126/133) |
+| claims contradicted | 13 | 1 |
+| answerable: correct | 0.325 | 0.125 |
+| answerable: correct or partial | 0.7 | 0.975 |
+| correct-refusal rate | 50.0% (7/14) | 85.7% (12/14) |
+| false-refusal rate | 15.0% (6/40) | 2.5% (1/40) |
 | numeric grounding | 74.4% (32/43) | 100.0% (34/34) |
 | script match | 66.7% (40/60) | 98.3% (59/60) |
 | retrieval recall | 0.729 | 0.979 |
 | name P / R / wrong | 1.0 / 1.0 / 0 | 1.0 / 1.0 / 0 |
 | phone P / R / wrong | 0.875 / 1.0 / 0 | 1.0 / 1.0 / 0 |
 | preferred_branch P / R / wrong | 1.0 / 1.0 / 0 | 1.0 / 1.0 / 0 |
-
-n/a: baseline not judged in this run (judge metrics need `python -m harness.run --rescore <tag>`; see NOTES.md §4). Numeric grounding is the deterministic check and needs no judge.
