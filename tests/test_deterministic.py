@@ -143,3 +143,27 @@ def test_judge_rejects_degenerate_verdicts():
     assert not well_formed({**ok, "claims": [{" claim": "x", "verict": "supported"}]})   # misspelled keys
     assert not well_formed({**ok, "claims": ok["claims"] * 2})                          # repetition loop
     assert not well_formed({**ok, "reply_type": "maybe"})
+
+
+# ---------------------------------------------------------------- harness robustness
+def test_run_continues_past_a_failed_message(tmp_path, monkeypatch):
+    from harness import run as R
+
+    class Flaky:
+        _calls = []
+
+        def run(self, rec):
+            if rec["id"] == "c002":
+                raise RuntimeError("upstream 503")
+            return {"reply": "ok", "status": "answered", "latency_s": 0.1, "provider_calls": 1, "calls": []}
+
+    monkeypatch.setattr(R, "RESULTS", tmp_path)
+    outs = R.run_system(Flaky(), RECS[:3], "t")
+    assert [o["status"] for o in outs] == ["answered", "error", "answered"]
+    assert outs[1]["latency_s"] is None
+
+
+def test_numeric_grounding_joins_phone_numbers():
+    from harness.metrics import _join_phones
+    assert _join_phones("WhatsApp +977 980 112 2334") == "WhatsApp 9801122334"
+    assert _join_phones("Basic 3,500 and 97.5% at 9:00") == "Basic 3,500 and 97.5% at 9:00"

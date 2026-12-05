@@ -60,7 +60,7 @@ def run_system(system, recs: list[dict], tag: str, resume: bool = False) -> list
             o["id"] = r["id"]
             outs.append(o)
             fh.write(json.dumps(o, ensure_ascii=False) + "\n")
-            print(f"  [{i:>2}/{len(recs)}] {r['id']} calls={o['provider_calls']} {o['latency_s']:.2f}s  {o['reply'][:70]!r}",
+            print(f"  [{i:>2}/{len(recs)}] {r['id']} calls={o['provider_calls']} {o['latency_s'] or 0:.2f}s  {(o['reply'] or '')[:70]!r}",
                   flush=True)
     return outs
 
@@ -285,10 +285,12 @@ def main() -> None:
     # A mock run must never overwrite a paid run's results, so mock tags get a
     # "mock-" prefix; with --all, --tag is a prefix for both systems.
     prefix = (f"{args.tag}-" if args.all and args.tag else "") + ("mock-" if args.mock else "")
+    if args.limit and not args.tag:  # a partial run must not replace the committed full-run results
+        prefix += f"limit{args.limit}-"
     if args.all:
         jobs = [("baseline", f"{prefix}baseline"), ("engine", f"{prefix}engine")]
     else:
-        tag = args.tag or args.system
+        tag = args.tag or ((f"limit{args.limit}-" if args.limit else "") + args.system)
         jobs = [(args.system, tag if not args.mock or (tag or "").startswith("mock") else f"mock-{tag}")]
     if not jobs[0][0]:
         ap.error("give --system, --all, --rescore or --compare")

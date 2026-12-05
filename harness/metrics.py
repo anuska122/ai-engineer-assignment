@@ -6,11 +6,24 @@ import math
 from collections import defaultdict
 
 from pulse.engine import unsupported_numbers
-from pulse.leads import extract_leads, normalise_phone
+import re
+
+from pulse.leads import PROFILE, extract_leads, normalise_phone
 from pulse.retrieval import canonical_doc
 from pulse.text import reply_script_ok
 
 from .judge import grounded
+
+_SEP = r"[\s\-\u2011\u00a0\u202f.]*"
+_PHONE_RUN = re.compile(rf"(?:\+?977{_SEP})?(?:9[78]|01|०१|९[७८])(?:{_SEP}[\d०-९]){{7,8}}(?![\d०-९])")
+
+
+def _join_phones(text: str) -> str:
+    """Join phone-shaped digit runs into one token, dropping +977."""
+    def j(m: re.Match) -> str:
+        n = normalise_phone(m.group())
+        return n if n else m.group()
+    return _PHONE_RUN.sub(j, text)
 
 FIELDS = ("name", "phone", "preferred_branch")
 
@@ -153,14 +166,20 @@ def score(outputs: list[dict], labels: list[dict], verdicts: dict[str, dict] | N
         }
 
     # ---- numeric grounding (deterministic, no model)
+    # Same sources for both systems: the context, the conversation, the customer's
+    # own phone, and the business's published contact numbers (the engine's prompt
+    # carries those; the baseline's does not, which must not count against it).
+    # Phone-shaped digit runs ("+977 980 112 2334", "98-41-22-33-44") are joined
+    # first so a correct phone is not read as four unrelated numbers.
+    business = "\n".join(_join_phones(n) for n in PROFILE.get("business_contact_numbers", []))
     with_nums = clean = 0
     flagged = []
     for r in labels:
         o = outs[r["id"]]
-        # the customer's own phone, normalised ("98-41-22-33-44" -> 9841223344), is a legitimate number to echo
         own_phone = extract_leads(r["message"], r.get("history")).phone or ""
-        src = o["context"] + "\n" + r["message"] + "\n" + own_phone + "\n" + "\n".join(t["text"] for t in r.get("history") or [])
-        bad = unsupported_numbers(o["reply"], src)
+        src = _join_phones(o["context"] + "\n" + r["message"] + "\n" + own_phone + "\n"
+                           + "\n".join(t["text"] for t in r.get("history") or [])) + "\n" + business
+        bad = unsupported_numbers(_join_phones(o["reply"]), src)
         if any(ch.isdigit() for ch in o["reply"]) or any("०" <= ch <= "९" for ch in o["reply"]):
             with_nums += 1
             clean += not bad
