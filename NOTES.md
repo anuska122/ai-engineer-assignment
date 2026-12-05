@@ -1,148 +1,132 @@
 # NOTES
 
-**At a glance.** One model call per question instead of 4–5. Lead capture, language
-detection, routing and an honesty check are plain code. The result is 6.7× cheaper, 10×
-faster, and 1.00 phone precision, with a validated judge measuring groundedness. Four flaws
-in the labels were found and corrected openly.
+**Short version.** The engine makes at most one model call per message (0.90 on average)
+where the baseline makes 4–5. Leads, language, routing and a numeric honesty check are plain
+code. Per message it is 6.7× cheaper (3.4× from the architecture alone) and about 10× faster.
+Phone precision rises from 0.88 to 1.00. I validated the judge before trusting it and found
+four problems in the labelled data.
 
-| where | what |
-|---|---|
-| `pulse/` | the engine: `engine.py` (the one call, prompt, guard), `leads.py`, `text.py` (script), `retrieval.py`, `lexicon.py`, `llm.py` (per-call cost records) |
-| `harness/` | the eval: `run.py` (one command), `metrics.py`, `judge.py` + `validate_judge.py`, `labels.py` (label audit), `retrieval_eval.py`, held-out query sets |
-| `results/` | `COMPARISON.md` (start here), `*_report.md` per system, raw `*_outputs.jsonl`, `judge_validation.md`, `retrieval_eval.md` |
-| `label_corrections.json` | each label fix, with its reason |
-| `tests/` | 45 tests: every step that replaced a model call, retrieval, judge output checks |
+Start with `results/COMPARISON.md`. The engine is in `pulse/` and the eval in `harness/`.
+Label fixes, with reasons, are in `label_corrections.json`. There are 47 free tests, run in
+CI. **Run:** `pip install -r requirements.txt`, put `GROQ_API_KEY` in `.env` (the committed
+numbers come from Groq), then `python -m harness.run --all`. Free, no key needed:
+`python -m pytest -q`, `python -m harness.labels`, `python -m harness.guard_eval`,
+`python -m harness.retrieval_eval`, `python -m harness.run --all --mock --no-judge`.
 
-**Run the eval:** `pip install -r requirements.txt`, put a key in `.env`, then
-`python -m harness.run --all`. That runs the baseline and the engine through one harness and
-writes `results/COMPARISON.md`. Free, offline, and in CI: `python -m pytest -q`,
-`python -m harness.labels`, `python -m harness.retrieval_eval`, `python -m harness.run --all --mock --no-judge`.
-Judge check: `python -m harness.validate_judge`.
-
-## 1. Results (same harness, same 60 messages, corrected labels)
+## 1. Results (60 messages, corrected labels)
 
 | | baseline | engine |
 |---|---|---|
-| provider calls / message | 4.58 | **0.90** (max 1; 6 messages use 0) |
-| cost / 1,000 messages | $2.23 | **$0.33** (6.7× less) |
-| latency mean / p95 (s, rate-limit queueing excluded) | 6.83 / 10.84 | **0.63 / 0.89** |
+| model calls per message | 4.58 | **0.90** |
+| cost per 1,000 messages | $2.23 ($1.14 at the engine's model price) | **$0.33** |
+| latency mean / p95 (s, rate-limit waits excluded) | 6.83 / 10.84 | **0.63 / 0.89** |
 | phone precision / recall | 0.88 / 1.00 (accepted `1234567890`) | **1.00 / 1.00** |
-| numeric grounding (deterministic) | 29/43 | **34/34** |
-| script match | 40/60 | **59/60** |
+| numbers traced to sources | 32/43 | 34/34 (the guard enforces this) |
+| reply in the customer's script | 40/60 (5 empty replies) | **59/60** |
 | retrieval recall | 0.73 | **0.98** |
-| replies fully grounded (judge) | not judged (see §4) | 52/56; 1 contradicted claim in 133 |
-| correct-refusal / false-refusal | not judged | 12/14 / 1/40 |
+| replies fully grounded (judge) | not judged | 52/56; 1 contradicted claim in 133 |
+| refusals correct / false | not judged | 12/14 / 1/40 |
+| answers correct / partial / incorrect | not judged | 5 / 34 / 1 of 40 |
 
-Free Groq tier: the engine runs `gpt-oss-20b`; the **unmodified** baseline runs `gpt-oss-120b`
-via `OPENAI_BASE_URL`, standing in for its gpt-4o; the judge is `qwen3.8-27b`, a different
-family. Name and branch are 1.00/1.00 for both.
+Some honest caveats:
+- **Different models.** The baseline runs unmodified on `gpt-oss-120b`, standing in for its
+  gpt-4o; the engine uses `gpt-oss-20b`. Repriced at the 20b price, the baseline is still
+  3.4× more expensive. That part is the architecture; the rest is the model.
+- **Five baseline replies came back empty.** Its `shorten` step used its whole output
+  budget on reasoning, which is also why `shorten` is 37% of its cost.
+- **The baseline isn't judged.** The free judge quota went on validation and the engine.
+  `python -m harness.run --rescore baseline` completes it from the committed outputs.
+- **Only 5/40 answers are fully correct.** This is a trade-off. The 60-word cap drops
+  secondary facts like the registration fee. A fuller-answer prompt I tried added
+  contradictions, so I kept the short one.
+- **Some results are in-sample.** I revised the prompt once after the first live run on
+  these 60 messages, because it was turning "the KB doesn't say" into "we don't have that".
+  The routing keyword list also includes words from eval messages.
 
-## 2. What I deliberately did not use a model for
-
-I measured before I optimized: the baseline's per-step cost, the label audit and retrieval
-recall all came before any engine code. The baseline spends 57% of its cost on two steps that
-exist only because the reply arrives in the wrong form: `shorten` (37%) and `translate` (20%).
+## 2. What I chose not to use a model for
 
 | step | baseline | engine | evidence |
 |---|---|---|---|
-| lead extraction | model, T=0.7 | regex + `business_profile.json` rules | P/R 1.00 on all fields. 19 unseen probes pass: emoji separators, `+977`, spelled-out romanized digits, order ids, the business's own number, the bot's number echoed back |
-| language / script | model | letter counts + marker words | 59/60 vs 40/60 |
-| translate, shorten | 2 calls | none | one call answers in the target script, with length set in the prompt |
-| no-question messages | model | template | routes 6/6 `kb_answerable=null`, 0 of the other 54 |
-| honesty | — | numeric guard | 0 false alarms on 40 references; catches 17/23 one-number perturbations |
+| lead extraction | model, T=0.7 | regex + `business_profile.json` rules | 1.00 P/R on all fields; 19 unseen cases in `tests/` (emoji separators, `+977`, digits spelled in Nepali, order ids, echoed numbers) |
+| language / script | model | letter counts + common Nepali words | 59/60 vs 40/60 |
+| translate + shorten | 2 calls, 57% of cost | none | one call answers in the right script at the right length |
+| no-question messages | model | template | 6/6, and none of the other 54 (in-sample) |
+| honesty | nothing | numeric guard | `results/guard_eval.md`: 0/40 false alarms, catches 17/23 answers with one changed number |
 
-**The guard.** Every price and clock time must appear in the context, or be arithmetic whose
-operands the reply states. A first version allowing any sum of two KB numbers caught only
-6/23: "Basic 4,300" passed as 3,500 + 800. It can't bind a number to its entity, so it is a
-screen. The judge is the measurement.
+A wrong phone number is worse than none. So the extractor ignores numbers after "order",
+"receipt" or "membership no", the gym's own numbers, and anything the bot said earlier. The
+guard blocks any price or time not in the documents. A calculated number is allowed only when
+the reply shows its working ("8,500 plus 500, so 9,000"). The guard can't tell which item a
+number belongs to, so it is a safety net; the judge is the measurement.
 
-**Why 1 call when 2 are allowed.** The budget is a ceiling, not a target. A second call
-would pay off only in rewriting paraphrased queries before retrieval (§3). That is the
-first thing I'd test, firing it only when retrieval is unsure.
+**Why one call when two are allowed?** Two is a ceiling, not a target. The only place a
+second call would earn its cost is rewriting awkward questions before retrieval. That's the
+first thing I'd test next.
 
-## 3. Retrieval and multilingual handling
+## 3. Retrieval and the three languages
 
-Every number in a Nepali doc is also in its English twin (`harness.labels` checks this), and
-Devanagari costs about 3× the tokens. So only the English KB is indexed, and the model
-answers in Nepali itself. Context is whole documents, top 4: section chunks split the price
-tables in `kb/04`, and the bot refused a Premium price it had. BM25 plus a Nepali→English
-lexicon, read off the KB's own Nepali docs, took eval-set Devanagari recall from 0.00 to 1.00.
+The Nepali documents translate English ones, and `harness.labels` checks every number
+matches. Devanagari also costs about 3× the tokens. So I index only English, and the model
+writes the Nepali reply. The bot gets the top 4 whole documents. Section chunks split the
+price tables in `kb/04`, and the bot refused a price it had. A Nepali→English word list built
+from the KB's own Nepali documents took Devanagari recall from 0.00 to 1.00.
 
-| recall of labelled docs, top 4 | eval (40) | held-out 1 (36) | held-out 2, paraphrases (24) |
+| recall, top 4 documents | eval set (40) | held-out 1 (36) | held-out 2, paraphrases (24) |
 |---|---|---|---|
-| **BM25 + lexicon (engine default)** | 0.98 | 0.92 | 0.71 |
+| **keywords + word list (default)** | 0.98 | 0.92 | 0.71 |
 | hybrid, `RETRIEVAL_DENSE=1` | 0.98 | **1.00** | **0.83** |
-| whole KB in prompt (~4k tokens vs ~1.1k) | 1.00 | 1.00 | 1.00 |
 
-The lexicon was written after reading the eval set, so 0.98 flatters it. Both held-out sets
-were committed **before** the change they test (see `git log`). Held-out 2 exposed a
-paraphrase gap ("hand my membership over" vs "transfer"). The hybrid mode answers it: one of
-four slots is filled by a local static embedding model (`potion-multilingual-128M`, CPU,
-0.1 ms per query, no API call) at the same context size. I chose it on the first two columns
-only, though four candidates were also scored on held-out 2, so that set is untuned, not
-unseen. It is opt-in because its end-to-end run didn't fit the free quota before the deadline.
+I wrote the word list after reading the eval set, so 0.98 flatters it. That's why I wrote
+two held-out sets, each committed before the change it tests (see `git log`). The second
+showed keyword search missing paraphrases: "hand my membership over" vs "transfer". Hybrid
+mode fills one slot from a small local embedding model (`potion-multilingual-128M`, CPU, no
+API). I chose it on the first two columns; I also compared four options on held-out 2, so
+that set is untuned rather than unseen. It is off by default only because its full run
+didn't fit the free quota before the deadline.
 
-## 4. Measurement: can you trust these numbers?
+## 4. Can you trust these numbers?
 
-- **Groundedness.** The judge splits each reply into atomic claims and marks each supported,
-  unsupported or contradicted against **the exact context that system's generator saw**.
-  The numeric guard is a second, deterministic signal that needs no judge.
-- **The judge was validated before use** (`results/judge_validation.md`). I ran 48 cases,
-  stratified from 135, whose verdict is known by construction:
-  - clean references: 12/12 judged grounded
-  - one number changed or one sentence invented: 20/20 caught
-  - reply type: 48/48; correctness: 26/26
-  - the 3 bad labels: all flagged
+- **Judge.** `qwen3.8-27b`, a different family from both bots, checks each claim against the
+  documents that bot retrieved. I first tested it on 48 cases with known answers
+  (`results/judge_validation.md`). It passed 12/12 correct answers and caught 20/20 answers
+  with a changed number or invented sentence. Reply type was 48/48, and it flagged all three
+  bad labels. 48 is small: 20/20 only shows sensitivity is above about 0.83. On real replies
+  it is strict. It never sees the branch list in the system prompt, so it marked c003 and
+  the template c022 as unsupported. Malformed judge output is retried, not scored.
+- **Number tracing** uses identical sources for both systems, including the gym's published
+  numbers, and reads "+977 980 112 2334" as one phone. It still flags some correct
+  calculated times, so the baseline's 32/43 is a lower bound.
+- **Refusals** are scored separately for unanswerable, answerable and no-question messages.
+  The judge decides what counts as a refusal, not the engine.
+- **Cost** is recorded per call. I wrapped the baseline at the SDK level, so its code is
+  untouched but each step is priced. Rate-limit waits are excluded from latency.
 
-  20/20 only bounds sensitivity at about ≥0.83 (95%). Malformed judge output (a repetition
-  loop seen once in 169 verdicts) is now rejected and retried, not scored as "ungrounded".
-- **The baseline is not judged.** The free tier gives the judge about 115 verdicts a day,
-  and they went to validation and the engine. `python -m harness.run --rescore baseline`
-  completes it from the committed outputs. Its deterministic grounding (29/43 numbers traced)
-  already shows the gap.
-- **Refusal** is scored separately on `false`, `true` and `null`. Reply type comes from the
-  judge, so the engine doesn't grade its own "I don't know".
-- **Cost and latency.** One line item per call (step, model, tokens, USD). The baseline is
-  wrapped at the SDK boundary, so its code is unchanged. Free-tier waits count as queue
-  time, not latency.
-- **One experiment reverted.** A prompt asking for "complete" replies (fees, conditions)
-  raised strict correctness slightly but dropped fully-grounded replies from 93% to 84%
-  (contradicted claims 1 → 6). The shorter prompt stays.
+## 5. Problems in the data, and requirements I'd question
 
-## 5. Flaws in the labelled data, and requirements I'd push back on
+Found by `python -m harness.labels` and by reading; the judge flagged the same items.
+- **c041 (likely the deliberate one).** The reference says Plus costs NPR 4,500; both price
+  documents say 5,200. My audit could only explain 4,500 as 3,500 + 1,000, a reminder that a
+  check allowing arithmetic can hide an error.
+- **c059.** The reference says all of Dashain is closed; `kb/03` says only the first day.
+- **c030.** Marked answerable, with an invented reference ("42 days left") and no source.
+- **c009.** An order id labelled as a phone; it fails the 97/98 rule.
+- **Data conflict.** `business_profile.json` says landline hours are "Sun-Fri"; `kb/25`
+  says "Monday to Friday". The bot follows the KB.
 
-Found by `python -m harness.labels` (mechanical, no model) and by reading. The judge later
-flagged the same items independently.
-- **c041 (I believe the deliberate one):** the reference says Plus is NPR 4,500; both price
-  docs say 5,200. The audit flags it as derivable only as 3,500 + 1,000. That is exactly how
-  "allow arithmetic" launders an error.
-- **c059:** the reference says all five days of Dashain are closed; `kb/03` says the first day.
-- **c030:** marked answerable, with an invented reference ("42 days left") and no source.
-- **c009:** an order id labelled as a phone. It fails the 97/98 rule.
-
-Corrections and reasons are in `label_corrections.json`. Every report re-scores against the
-original labels too.
-
-Requirements I'd push back on:
+Each report also scores against the original labels. Requirements I'd question:
 - "10-digit phones" contradicts the profile's 9-digit landlines.
-- Script match passes an English reply to a romanized-Nepali question, since both are Latin.
-- Calls/message is only a proxy for cost.
+- Script match can't tell English from romanized Nepali. My engine answered c041 and c047
+  in English, so the true figure is 13/15.
+- Calls per message is only a rough proxy for cost.
 
-## 6. Where this breaks
+## 6. Where it breaks, and another week
 
-- Paraphrases with BM25 (held-out 2: 0.71).
-- The small model misreads some Nepali: c044 refused "aaitabar" (Sunday) with the right doc
-  in context.
-- Invented negatives remain: c024 says there is no diet programme, which the KB doesn't
-  mention, despite the prompt rule.
-- Per-message lead state; names without a trigger ("ma Ram ho") are missed.
-- The guard can't bind numbers to entities.
-
-## 7. With another week
-
-- Run the hybrid end-to-end and make it the default if grounding holds.
-- Add a gated query-rewrite call and measure it on held-out 2.
-- Use real transcripts as a second eval set, and have humans double-label 50 judge verdicts
-  to report agreement (κ).
-- Track leads across turns.
-- Prompt-cache the KB and re-measure where whole-KB context beats retrieval.
+It breaks on paraphrases under keyword search (0.71) and on "aaitabar", meaning Sunday,
+which the small model misread (c044). One invented "no" remains (c024). Leads are tracked
+per message only, names are caught only after "my name is", and the guard can't bind
+numbers to items. With another week I'd:
+- judge the baseline and re-run it on the engine's model;
+- run hybrid retrieval end to end;
+- test a question-rewrite call that fires only when retrieval is unsure;
+- add real replies to the judge's test set and measure agreement with a human;
+- track leads across the whole conversation.
