@@ -1,17 +1,42 @@
 # NOTES
 
-**Short version.** The engine makes at most one model call per message (0.90 on average)
-where the baseline makes 4–5. Leads, language, routing and a numeric honesty check are plain
-code. Per message it is 6.7× cheaper (3.4× from the architecture alone) and about 10× faster.
-Phone precision rises from 0.88 to 1.00. I validated the judge before trusting it and found
-four problems in the labelled data.
+## Summary
 
-Start with `results/COMPARISON.md`. The engine is in `pulse/` and the eval in `harness/`.
-Label fixes, with reasons, are in `label_corrections.json`. There are 47 free tests, run in
-CI. **Run:** `pip install -r requirements.txt`, put `GROQ_API_KEY` in `.env` (the committed
-numbers come from Groq), then `python -m harness.run --all`. Free, no key needed:
-`python -m pytest -q`, `python -m harness.labels`, `python -m harness.guard_eval`,
-`python -m harness.retrieval_eval`, `python -m harness.run --all --mock --no-judge`.
+- **One model call at most** per message (0.90 on average), versus 4–5 in the baseline.
+- **Plain code** handles leads, language detection, routing and a numeric honesty check.
+- **6.7× cheaper** per message (3.4× from the architecture alone) and **about 10× faster**.
+- **Phone precision** rises from 0.88 to 1.00.
+- **The judge was validated** before I trusted it, and I found **four problems** in the
+  labelled data.
+
+## Where to look
+
+| path | what's there |
+|---|---|
+| `results/COMPARISON.md` | start here: baseline vs engine from the same harness |
+| `pulse/` | the engine |
+| `harness/` | the eval |
+| `label_corrections.json` | each label fix, with its reason |
+| `tests/` | 47 free tests, run in CI |
+
+## How to run
+
+Full eval (the committed numbers come from Groq; put `GROQ_API_KEY` in `.env`):
+
+```bash
+pip install -r requirements.txt
+python -m harness.run --all
+```
+
+Free checks, no key needed:
+
+```bash
+python -m pytest -q
+python -m harness.labels
+python -m harness.guard_eval
+python -m harness.retrieval_eval
+python -m harness.run --all --mock --no-judge
+```
 
 ## 1. Results (60 messages, corrected labels)
 
