@@ -24,7 +24,7 @@ Engine default: no gold doc retrieved for none
 | BM25 sections k=5 + expansion | 0.92 | 0.83 | 1.00 | - | 0.92 | 504 |
 | **BM25 + expansion, whole docs top 4 (engine default)** | 0.92 | 0.83 | 1.00 | - | 0.92 | 1020 |
 | hybrid: BM25 top 3 + embedding top 1, whole docs (RETRIEVAL_DENSE=1) | 1.00 | 1.00 | 1.00 | - | 1.00 | 996 |
-| whole English KB in prompt | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 4014 |
+| whole English KB in prompt | 1.00 | 1.00 | 1.00 | - | 1.00 | 4014 |
 
 Engine default: no gold doc retrieved for ['Can my 13 year old come with me to work out?', 'पर्सनल ट्रेनरको १० सत्रको प्याकेज कति हो?', 'साथीलाई ल्याएँ भने के पाइन्छ?']
 
@@ -38,7 +38,7 @@ Engine default: no gold doc retrieved for ['Can my 13 year old come with me to w
 | BM25 sections k=5 + expansion | 0.62 | 0.75 | 0.75 | - | 0.71 | 594 |
 | **BM25 + expansion, whole docs top 4 (engine default)** | 0.62 | 0.75 | 0.75 | - | 0.71 | 1050 |
 | hybrid: BM25 top 3 + embedding top 1, whole docs (RETRIEVAL_DENSE=1) | 0.75 | 0.88 | 0.88 | - | 0.83 | 1120 |
-| whole English KB in prompt | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 4014 |
+| whole English KB in prompt | 1.00 | 1.00 | 1.00 | - | 1.00 | 4014 |
 
 Engine default: no gold doc retrieved for ["What's the max number of people in a spin session?", 'Our office has 30 staff, is there a deal for us?', "I'm travelling for three weeks, can I put my plan on hold?", 'साथीलाई ल्याएँ भने मलाई के फाइदा हुन्छ?', 'तौलिया दिनुहुन्छ कि आफैं ल्याउनुपर्छ?', 'office ko 30 jana staff chan, discount pauncha?', 'tauliya dinchau ki afai lyaunu parcha?']
 

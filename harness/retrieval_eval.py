@@ -81,7 +81,9 @@ def main() -> None:
         if hybrid.dense is not None:
             full, _, ctx, _ = evaluate(hybrid, items, 4, docs=True)
             out.append(row("hybrid: BM25 top 3 + embedding top 1, whole docs (RETRIEVAL_DENSE=1)", full, ctx))
-        out.append(f"| whole English KB in prompt | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | {full_kb} |")
+        present = {m for _, m, _ in items}
+        out.append("| whole English KB in prompt | " + " | ".join("1.00" if m in present else "-" for m in modes)
+                   + f" | 1.00 | {full_kb} |")
         out.append(f"\nEngine default: no gold doc retrieved for {misses or 'none'}\n")
     out.append(f"Hybrid row: {hybrid.mode}. Token counts are estimates (1 token ~ 4 Latin chars / "
                "1.5 Devanagari chars); the live runs report the provider's own counts.")
