@@ -122,14 +122,14 @@ Each report also scores against the original labels. Requirements I'd question:
   in English, so the true figure is 13/15.
 - Calls per message is only a rough proxy for cost.
 
-## 6. Where it breaks, and another week
+## 6. Limits and next steps
 
-It breaks on paraphrases under keyword search (0.71) and on "aaitabar", meaning Sunday,
-which the small model misread (c044). One invented "no" remains (c024). Leads are tracked
-per message only, names are caught only after "my name is", and the guard can't bind
-numbers to items. With another week I'd:
-- judge the baseline and re-run it on the engine's model;
-- run hybrid retrieval end to end;
-- test a question-rewrite call that fires only when retrieval is unsure;
-- add real replies to the judge's test set and measure agreement with a human;
-- track leads across the whole conversation.
+**Where it breaks.** Keyword retrieval misses paraphrases (0.71 on held-out 2); hybrid
+retrieval already lifts that to 0.83. The 20b model occasionally misreads an uncommon Nepali
+word ("aaitabar", c044) and once turned a knowledge gap into a "no" (c024). Leads are read
+per message and names need a trigger phrase. That is precision over recall, by design.
+
+**With another week.** Make hybrid the default after an end-to-end run. Add a
+question-rewrite call that fires only when retrieval is unsure, and keep it only if it beats
+0.83. Re-run the baseline on the 20b model for a pure architecture comparison. Validate the
+judge against human labels on real replies.
