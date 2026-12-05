@@ -6,6 +6,9 @@ anthropic>=0.40.0
 # Nothing else is required to run baseline.py. Add whatever your solution needs
 # (retrieval, embeddings, test runner, etc.) and pin it here.
 
-# Solution: no extra runtime dependencies (BM25, lead extraction, script detection
-# are plain Python). Tests only:
+# Solution. Lead extraction, script detection, routing and BM25 are plain Python.
+# Hybrid retrieval adds one local static embedding model (no API calls; ~0.5 GB
+# download on first run). Without fastembed the engine falls back to BM25 only.
+fastembed>=0.4
+# Tests only:
 pytest>=8.0

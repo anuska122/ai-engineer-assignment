@@ -70,7 +70,7 @@ _TOPIC_WORDS = re.compile(
 )
 # Intent to join / book / be called. Decides deterministically whether the reply
 # may ask for a missing lead field; the model is not trusted with that choice
-# (in v1 it appended "share your name and phone" to plain questions and refusals).
+# (without this gate the model appended "share your name and phone" to plain questions and refusals).
 _LEAD_INTENT = re.compile(
     r"\b(join|sign ?up|register|enrol|enroll|membership start|trial|book|booking|call me|call back|callback|"
     r"contact me|reach me|interested in joining|want to start|garna chahanchu|join garna|bharna|book garna)\b"
