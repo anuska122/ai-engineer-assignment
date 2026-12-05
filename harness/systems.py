@@ -25,6 +25,7 @@ class EngineSystem:
         self.name = f"engine-{context_mode}"
         self.model = self.engine.model
         self.index_build_s = self.engine.index_build_s
+        self.retrieval = self.engine.retriever.mode
 
     def run(self, rec: dict) -> dict:
         return self.engine.handle(rec["message"], list(rec.get("history") or []))
@@ -44,6 +45,7 @@ def _baseline_step(prompt: str) -> str:
 
 class BaselineSystem:
     name = "baseline"
+    retrieval = "baseline.py keyword overlap, its own top 5 chunks"
 
     def __init__(self, mock: bool):
         load_dotenv()  # baseline.py reads os.environ only; README tells you to fill .env

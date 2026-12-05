@@ -97,6 +97,8 @@ def render(tag: str, meta: dict, m: dict, m_orig: dict | None) -> str:
     a = L_.append
     a(f"# Eval report: {tag}\n")
     a(f"- system: `{meta['system']}`, model `{meta['model']}`, run {meta['started']}, {m['n']} messages")
+    if meta.get("retrieval"):
+        a(f"- retrieval: {meta['retrieval']}" + (f", top {meta.get('k')} docs" if meta['system'].startswith('engine') else ""))
     errs = m.get("errors") or []
     if errs:
         a(f"- **{len(errs)} messages errored and are scored as failures: {errs}**")
@@ -136,8 +138,12 @@ def render(tag: str, meta: dict, m: dict, m_orig: dict | None) -> str:
     tot = m["cost"]["total_usd"] or 1
     for s, v in m["cost"]["by_step"].items():
         a(f"| {s} | {v['calls']} | {v['input']} | {v['cached']} | {v['cache_write']} | {v['output']} | {v['cost_usd']:.5f} | {v['cost_usd'] / tot:.0%} | {v['latency_s']} |")
-    a(f"\nEval overhead (not part of the per-message budget): judge `{meta.get('judge_model')}` "
-      f"{meta.get('judge_calls', 0)} calls, {meta.get('judge_cache_hits', 0)} cache hits, ${meta.get('judge_cost_usd', 0)}.")
+    if meta.get("judge_model"):
+        a(f"\nEval overhead (not part of the per-message budget): judge `{meta.get('judge_model')}` "
+          f"{meta.get('judge_calls', 0)} calls, {meta.get('judge_cache_hits', 0)} cache hits, ${meta.get('judge_cost_usd', 0)}.")
+    else:
+        a("\nNot judged in this run: groundedness, correctness and refusal metrics need "
+          f"`python -m harness.run --rescore {tag}`.")
     a(f"One-off indexing: {meta['index_build_s'] * 1000:.1f} ms, 0 provider calls (rebuilt on every KB upload).")
 
     a("\n## By language mode\n")
@@ -184,6 +190,9 @@ def evaluate(tag: str, outs: list[dict], meta: dict, use_judge: bool, mock: bool
         print(f"judging {len(outs)} replies ...", flush=True)
         verdicts, jmeta = judge_outputs(outs, recs, tag, mock)
         meta.update(jmeta)
+    else:  # a --no-judge rescore must not inherit judge metadata from an earlier run
+        for k in [k for k in meta if k.startswith("judge_")]:
+            meta.pop(k)
     m = score(outs, recs, verdicts)
     # original labels: the judge's correctness verdict used the corrected reference,
     # so only the label-only metrics are re-scored here
@@ -234,9 +243,15 @@ def compare(tags: list[str]) -> None:
             except (KeyError, TypeError):
                 vals.append("n/a")
         out.append(f"| {name} | " + " | ".join(vals) + " |")
-    (RESULTS / "COMPARISON.md").write_text("\n".join(out) + "\n", encoding="utf-8")
+    unjudged = [t for t in tags if not reps[t]["meta"].get("judge_model")]
+    if unjudged:
+        out.append(f"\nn/a: {', '.join(unjudged)} not judged in this run (judge metrics need "
+                   f"`python -m harness.run --rescore <tag>`; see NOTES.md §4). "
+                   "Numeric grounding is the deterministic check and needs no judge.")
+    name = "mock_COMPARISON.md" if any("mock-" in t for t in tags) else "COMPARISON.md"
+    (RESULTS / name).write_text("\n".join(out) + "\n", encoding="utf-8")
     print("\n".join(out))
-    print("\nwrote results/COMPARISON.md")
+    print(f"\nwrote results/{name}")
 
 
 def main() -> None:
@@ -267,7 +282,14 @@ def main() -> None:
         evaluate(args.rescore, outs, meta, not args.no_judge, args.mock)
         return
 
-    jobs = [("baseline", "baseline"), ("engine", "engine")] if args.all else [(args.system, args.tag or args.system)]
+    # A mock run must never overwrite a paid run's results, so mock tags get a
+    # "mock-" prefix; with --all, --tag is a prefix for both systems.
+    prefix = (f"{args.tag}-" if args.all and args.tag else "") + ("mock-" if args.mock else "")
+    if args.all:
+        jobs = [("baseline", f"{prefix}baseline"), ("engine", f"{prefix}engine")]
+    else:
+        tag = args.tag or args.system
+        jobs = [(args.system, tag if not args.mock or (tag or "").startswith("mock") else f"mock-{tag}")]
     if not jobs[0][0]:
         ap.error("give --system, --all, --rescore or --compare")
     recs = L.load(corrected=True)
@@ -279,12 +301,13 @@ def main() -> None:
                   else EngineSystem(args.mock, args.context, args.k, args.model))
         print(f"== {tag}: {system.name} / {system.model}", flush=True)
         meta = {"system": system.name, "model": system.model, "started": time.strftime("%Y-%m-%d %H:%M"),
-                "index_build_s": system.index_build_s, "mock": args.mock, "k": args.k}
+                "index_build_s": system.index_build_s, "mock": args.mock, "k": args.k,
+                "retrieval": getattr(system, "retrieval", None)}
         outs = run_system(system, recs, tag, args.resume)
         meta["notes"] = list(getattr(system, "notes", []))
         evaluate(tag, outs, meta, not args.no_judge, args.mock)
     if args.all:
-        compare(["baseline", "engine"])
+        compare([t for _, t in jobs])
 
 
 if __name__ == "__main__":
