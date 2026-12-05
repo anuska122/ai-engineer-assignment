@@ -6,6 +6,10 @@ Recall@k of the labelled source documents, by language mode, on:
   - the eval set (answerable items with kb_doc_ids, corrected labels)
   - harness/heldout_queries.jsonl: 36 queries written after the lexicon was
     frozen and committed before this script was first run on them
+  - harness/heldout2_queries.jsonl: 24 paraphrase-heavy queries committed before
+    the hybrid retriever was written. The hybrid configuration was chosen on the
+    first two sets; four candidate configurations were also scored on this one
+    during development, so it is "blind to tuning", not "never looked at".
 with and without the Nepali query expansion, plus context size per message
 compared with putting the whole KB in the prompt.
 """
@@ -29,7 +33,9 @@ def sets() -> dict[str, list[tuple[str, str, set[str]]]]:
           for r in L.load(corrected=True) if r["kb_answerable"] is True and r["kb_doc_ids"]]
     ho = [(q["q"], q["mode"], set(q["gold"])) for q in
           (json.loads(l) for l in (ROOT / "harness" / "heldout_queries.jsonl").read_text(encoding="utf-8").splitlines() if l.strip())]
-    return {"eval set": ev, "held-out": ho}
+    ho2 = [(q["q"], q["mode"], set(q["gold"])) for q in
+           (json.loads(l) for l in (ROOT / "harness" / "heldout2_queries.jsonl").read_text(encoding="utf-8").splitlines() if l.strip())]
+    return {"eval set": ev, "held-out": ho, "held-out 2 (paraphrases)": ho2}
 
 
 def evaluate(r: Retriever, items, k: int, docs: bool = False):
@@ -53,34 +59,32 @@ def evaluate(r: Retriever, items, k: int, docs: bool = False):
 
 def main() -> None:
     out = ["# Retrieval evaluation (no model calls)\n"]
-    full_kb = approx_tokens(Retriever().full_text())
+    bm25 = {e: Retriever(expand=e, dense=False) for e in (False, True)}
+    hybrid = Retriever(expand=True, dense=True)
+    full_kb = approx_tokens(bm25[True].full_text())
+    modes = ("en", "ne_deva", "ne_latin", "mixed")
+
+    def row(label, full, ctx):
+        cells = [f"{sum(full[m]) / len(full[m]):.2f}" if full.get(m) else "-" for m in modes]
+        allv = [x for v in full.values() for x in v]
+        return f"| {label} | " + " | ".join(cells) + f" | {sum(allv) / len(allv):.2f} | {ctx:.0f} |"
+
     for name, items in sets().items():
         out.append(f"## {name} ({len(items)} queries)\n")
         out.append("| config | en | ne_deva | ne_latin | mixed | all | ctx tokens/msg |\n|---|---|---|---|---|---|---|")
         for expand in (False, True):
             for k in (3, 5):
-                r = Retriever(expand=expand)
-                full, anyhit, ctx, misses = evaluate(r, items, k)
-                cells = []
-                for mode in ("en", "ne_deva", "ne_latin", "mixed"):
-                    v = full.get(mode)
-                    cells.append(f"{sum(v) / len(v):.2f}" if v else "-")
-                allv = [x for v in full.values() for x in v]
-                out.append(f"| BM25 k={k} {'+ expansion' if expand else 'no expansion'} | " + " | ".join(cells)
-                           + f" | {sum(allv) / len(allv):.2f} | {ctx:.0f} |")
-        for k in (3, 4):
-            r = Retriever(expand=True)
-            full, _, ctx, _ = evaluate(r, items, k, docs=True)
-            cells = [f"{sum(full[m]) / len(full[m]):.2f}" if full.get(m) else "-" for m in ("en", "ne_deva", "ne_latin", "mixed")]
-            allv = [x for v in full.values() for x in v]
-            out.append(f"| **whole docs, top {k} (engine)** + expansion | " + " | ".join(cells)
-                       + f" | {sum(allv) / len(allv):.2f} | {ctx:.0f} |")
+                full, _, ctx, _ = evaluate(bm25[expand], items, k)
+                out.append(row(f"BM25 sections k={k} {'+ expansion' if expand else 'no expansion'}", full, ctx))
+        full, _, ctx, misses = evaluate(bm25[True], items, 4, docs=True)
+        out.append(row("**BM25 + expansion, whole docs top 4 (engine default)**", full, ctx))
+        if hybrid.dense is not None:
+            full, _, ctx, _ = evaluate(hybrid, items, 4, docs=True)
+            out.append(row("hybrid: BM25 top 3 + embedding top 1, whole docs (RETRIEVAL_DENSE=1)", full, ctx))
         out.append(f"| whole English KB in prompt | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | {full_kb} |")
-        r = Retriever(expand=True)
-        _, _, _, misses = evaluate(r, items, 4, docs=True)
-        out.append(f"\nEngine config (top 4 docs): no gold doc retrieved for {misses or 'none'}\n")
-    out.append("Token counts are estimates (1 token ~ 4 Latin chars / 1.5 Devanagari chars); "
-               "the live runs report the provider's own counts.")
+        out.append(f"\nEngine default: no gold doc retrieved for {misses or 'none'}\n")
+    out.append(f"Hybrid row: {hybrid.mode}. Token counts are estimates (1 token ~ 4 Latin chars / "
+               "1.5 Devanagari chars); the live runs report the provider's own counts.")
     text = "\n".join(out) + "\n"
     (ROOT / "results" / "retrieval_eval.md").write_text(text, encoding="utf-8")
     print(text)
