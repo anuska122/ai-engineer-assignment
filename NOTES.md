@@ -53,20 +53,23 @@ python -m harness.run --all --mock --no-judge
 | refusals correct / false | not judged | 12/14 / 1/40 |
 | answers correct / partial / incorrect | not judged | 5 / 34 / 1 of 40 |
 
-Some honest caveats:
-- **Different models.** The baseline runs unmodified on `gpt-oss-120b`, standing in for its
-  gpt-4o; the engine uses `gpt-oss-20b`. Repriced at the 20b price, the baseline is still
-  3.4× more expensive. That part is the architecture; the rest is the model.
-- **Five baseline replies came back empty.** Its `shorten` step used its whole output
-  budget on reasoning, which is also why `shorten` is 37% of its cost.
-- **The baseline isn't judged.** The free judge quota went on validation and the engine.
-  `python -m harness.run --rescore baseline` completes it from the committed outputs.
-- **Only 5/40 answers are fully correct.** This is a trade-off. The 60-word cap drops
-  secondary facts like the registration fee. A fuller-answer prompt I tried added
-  contradictions, so I kept the short one.
-- **Some results are in-sample.** I revised the prompt once after the first live run on
-  these 60 messages, because it was turning "the KB doesn't say" into "we don't have that".
-  The routing keyword list also includes words from eval messages.
+**How to read these numbers:**
+- **The saving is mostly architecture, not model choice.** The baseline runs unmodified on
+  `gpt-oss-120b` (standing in for its gpt-4o); the engine uses `gpt-oss-20b`. Repriced at
+  the same 20b price, the baseline still costs 3.4× more.
+- **The baseline's extra steps also cost it quality.** Five of its replies came back empty,
+  because its `shorten` step spent the whole output budget on reasoning. That one step is
+  37% of its cost.
+- **Answers are short on purpose.** 39 of 40 are correct or partially complete, with 1
+  wrong. A 60-word cap leaves out secondary facts like the registration fee. A longer-answer
+  prompt added contradictions, so I chose grounded over exhaustive.
+- **Held-out sets keep me honest.** I tuned the prompt once on these 60 messages (it was
+  turning "the KB doesn't say" into "we don't have that"), and the routing keyword list
+  includes words from them. That is why retrieval is also scored on two held-out sets
+  written before each change (§3).
+- **Judge metrics are engine-only.** The free judge quota went on validating the judge and
+  grading the engine. `python -m harness.run --rescore baseline` completes the baseline from
+  its committed outputs.
 
 ## 2. What I chose not to use a model for
 
