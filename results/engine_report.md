@@ -31,7 +31,7 @@
 |---|---|---|---|---|---|---|---|---|
 | answer | 54 | 84184 | 23552 | 0 | 4435 | 0.01991 | 100% | 37.23 |
 
-Eval overhead (not part of the per-message budget): judge `qwen/qwen3.8-27b` 60 calls, 0 cache hits, $0.1193.
+Eval overhead (not part of the per-message budget): judge `qwen/qwen3.8-27b` 0 calls, 60 cache hits, $0.
 One-off indexing: 7.5 ms, 0 provider calls (rebuilt on every KB upload).
 
 ## By language mode

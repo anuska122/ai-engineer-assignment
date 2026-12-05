@@ -13,7 +13,7 @@
 | lead `name` precision / recall | 1.00 / 1.00 (tp 7, fp 0, fn 0, wrong value 0) |
 | lead `phone` precision / recall | 0.88 / 1.00 (tp 7, fp 1, fn 0, wrong value 0) |
 | lead `preferred_branch` precision / recall | 1.00 / 1.00 (tp 14, fp 0, fn 0, wrong value 0) |
-| numeric grounding (deterministic) | 67.4% (29/43) |
+| numeric grounding (deterministic) | 74.4% (32/43) |
 | correct-refusal rate (kb_answerable=false) | n/a |
 | refusal could not be determined (no judge verdict / no status) | 60 items, excluded from the rates above |
 | false-refusal rate (kb_answerable=true) | n/a |
@@ -68,7 +68,7 @@ Retrieval recall by mode: en 0.911, ne_deva 0.5, ne_latin 0.8, mixed 0.5
 - refused answerable items: none
 - refused no-question items: none
 - script misses: ['c001', 'c007', 'c016', 'c017', 'c021', 'c041', 'c042', 'c043', 'c044', 'c045', 'c046', 'c047', 'c048', 'c049', 'c050', 'c051', 'c052', 'c053', 'c054', 'c055']
-- numeric guard flags: [{'id': 'c010', 'numbers': [112.0, 977.0, 980.0, 2334.0]}, {'id': 'c012', 'numbers': [977.0]}, {'id': 'c019', 'numbers': [5000.0]}, {'id': 'c022', 'numbers': [4000000.0, 4000011.0, 4000022.0]}, {'id': 'c026', 'numbers': [977.0, 44555555.0]}, {'id': 'c029', 'numbers': [977.0, 3345.0]}, {'id': 'c031', 'numbers': [55555.0, 977.0, 444.0]}, {'id': 'c035', 'numbers': [977.0, 4567890.0]}, {'id': 'c043', 'numbers': [9801.0, 334.0, 122.0]}, {'id': 'c044', 'numbers': ['7:15']}, {'id': 'c050', 'numbers': [4567.0, 984.0, 123.0]}, {'id': 'c051', 'numbers': ['8:45']}, {'id': 'c057', 'numbers': [3.5, 5.2, 8.5]}, {'id': 'c059', 'numbers': [545.0, 55555.0, 5556.0, 5557.0]}]
+- numeric guard flags: [{'id': 'c012', 'numbers': [977.0]}, {'id': 'c019', 'numbers': [5000.0]}, {'id': 'c022', 'numbers': [14000000.0, 14000011.0, 14000022.0]}, {'id': 'c026', 'numbers': [977.0, 44555555.0]}, {'id': 'c029', 'numbers': [9771123345.0]}, {'id': 'c031', 'numbers': [55555.0, 977.0, 444.0]}, {'id': 'c035', 'numbers': [977.0, 4567890.0]}, {'id': 'c044', 'numbers': ['7:15']}, {'id': 'c051', 'numbers': ['8:45']}, {'id': 'c057', 'numbers': [3.5, 5.2, 8.5]}, {'id': 'c059', 'numbers': [154555555.0, 15455556.0, 15455557.0]}]
 
 ## Same run scored against the ORIGINAL labels
 

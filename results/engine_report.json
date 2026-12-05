@@ -8,9 +8,9 @@
     "k": 4,
     "notes": [],
     "judge_model": "qwen/qwen3.8-27b",
-    "judge_calls": 60,
-    "judge_cache_hits": 0,
-    "judge_cost_usd": 0.1193
+    "judge_calls": 0,
+    "judge_cache_hits": 60,
+    "judge_cost_usd": 0
   },
   "metrics": {
     "n": 60,

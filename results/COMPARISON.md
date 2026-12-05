@@ -17,7 +17,7 @@
 | answerable: correct or partial | n/a | 0.975 |
 | correct-refusal rate | n/a | 85.7% (12/14) |
 | false-refusal rate | n/a | 2.5% (1/40) |
-| numeric grounding | 67.4% (29/43) | 100.0% (34/34) |
+| numeric grounding | 74.4% (32/43) | 100.0% (34/34) |
 | script match | 66.7% (40/60) | 98.3% (59/60) |
 | retrieval recall | 0.729 | 0.979 |
 | name P / R / wrong | 1.0 / 1.0 / 0 | 1.0 / 1.0 / 0 |
