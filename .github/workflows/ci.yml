@@ -21,6 +21,8 @@ jobs:
         run: python -m pytest -q
       - name: label audit
         run: python -m harness.labels
+      - name: numeric guard eval (no model calls)
+        run: python -m harness.guard_eval
       - name: retrieval eval (no model calls)
         run: python -m harness.retrieval_eval
       - name: end-to-end harness, mock provider
