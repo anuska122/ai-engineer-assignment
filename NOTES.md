@@ -45,19 +45,22 @@ Some honest caveats:
 
 ## 2. What I chose not to use a model for
 
-| step | baseline | engine | evidence |
-|---|---|---|---|
-| lead extraction | model, T=0.7 | regex + `business_profile.json` rules | 1.00 P/R on all fields; 19 unseen cases in `tests/` (emoji separators, `+977`, digits spelled in Nepali, order ids, echoed numbers) |
-| language / script | model | letter counts + common Nepali words | 59/60 vs 40/60 |
-| translate + shorten | 2 calls, 57% of cost | none | one call answers in the right script at the right length |
-| no-question messages | model | template | 6/6, and none of the other 54 (in-sample) |
-| honesty | nothing | numeric guard | `results/guard_eval.md`: 0/40 false alarms, catches 17/23 answers with one changed number |
+The baseline uses a model for five jobs. I kept the model for one, writing the answer, and
+replaced the other four with plain code. Here is how I know each replacement works.
 
-A wrong phone number is worse than none. So the extractor ignores numbers after "order",
-"receipt" or "membership no", the gym's own numbers, and anything the bot said earlier. The
-guard blocks any price or time not in the documents. A calculated number is allowed only when
-the reply shows its working ("8,500 plus 500, so 9,000"). The guard can't tell which item a
-number belongs to, so it is a safety net; the judge is the measurement.
+| job | baseline | mine | how I know it works |
+|---|---|---|---|
+| find name, phone, branch | model call | pattern rules from `business_profile.json` | Every lead in the eval set is right (precision and recall 1.00). It also passes 19 tricky cases the eval set doesn't have, like emoji between digits and an order id that looks like a phone (`tests/`). |
+| detect the language | model call | count Nepali vs English letters | Right script on 59/60 replies, against 40/60 for the baseline. |
+| translate and shorten | 2 model calls (57% of its cost) | removed | The one call writes the answer in the right language and at the right length to begin with. |
+| reply to "thanks" or "here's my number" | model call | ready-made reply | Used on all 6 such messages and on none of the other 54. |
+| stop invented prices or times | nothing | number check before sending | It never blocked a correct reference answer (0/40). It caught 17 of 23 answers where I changed one number (`results/guard_eval.md`). |
+
+Two of these needed extra care. For phones, a wrong number is worse than none, so the rules
+ignore numbers after words like "order" or "receipt", the gym's own numbers, and numbers the
+bot itself said earlier. For the number check, a calculated number is allowed only if the
+reply shows its working ("8,500 plus 500, so 9,000"). It can't tell which item a number
+belongs to, so it is a safety net. The judge is the real measurement.
 
 **Why one call when two are allowed?** Two is a ceiling, not a target. The only place a
 second call would earn its cost is rewriting awkward questions before retrieval. That's the
