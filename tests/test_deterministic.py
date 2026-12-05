@@ -101,3 +101,45 @@ def test_retrieval_recall_floor():
             by.setdefault(rec["lang_mode"], []).append(len(gold & got) / len(gold))
     for mode, v in by.items():
         assert sum(v) / len(v) >= 0.9, mode
+
+
+# ---------------------------------------------------------------- hybrid retrieval
+def test_hybrid_catches_paraphrase_bm25_misses():
+    pytest.importorskip("fastembed")
+    q = "Can I hand my membership over to my brother?"   # no KB word for "transfer"
+    hybrid = {d for d, _ in Retriever(dense=True).search_docs(q)}
+    assert "18-membership-transfer.md" in hybrid
+    assert len(hybrid) == 4                               # same context budget as BM25 alone
+
+
+def test_bm25_only_path_is_unchanged(monkeypatch):
+    # RETRIEVAL_DENSE=0 gives plain BM25, the fallback when fastembed is missing
+    monkeypatch.setenv("RETRIEVAL_DENSE", "0")
+    r = Retriever()
+    assert r.dense is None and r.mode == "bm25"
+    assert [d for d, _ in r.search_docs("सौना कुन शाखामा छ?")][0] == "19-amenities.md"
+
+
+def test_falls_back_to_bm25_without_fastembed(monkeypatch):
+    import builtins
+    real = builtins.__import__
+
+    def no_fastembed(name, *a, **kw):
+        if name.startswith("fastembed"):
+            raise ImportError(name)
+        return real(name, *a, **kw)
+
+    monkeypatch.setattr(builtins, "__import__", no_fastembed)
+    r = Retriever(dense=True)
+    assert r.dense is None and r.search_docs("Is there parking at Thamel?")
+
+
+# ---------------------------------------------------------------- judge output schema
+def test_judge_rejects_degenerate_verdicts():
+    from harness.judge import well_formed
+    ok = {"reply_type": "answer", "correctness": "partial",
+          "claims": [{"claim": "Premium is NPR 8,500", "verdict": "supported"}]}
+    assert well_formed(ok)
+    assert not well_formed({**ok, "claims": [{" claim": "x", "verict": "supported"}]})   # misspelled keys
+    assert not well_formed({**ok, "claims": ok["claims"] * 2})                          # repetition loop
+    assert not well_formed({**ok, "reply_type": "maybe"})

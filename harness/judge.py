@@ -61,7 +61,8 @@ class Judge:
             for line in CACHE.read_text(encoding="utf-8").splitlines():
                 if line.strip():
                     row = json.loads(line)
-                    self._cache[row["key"]] = row["verdict"]
+                    if well_formed(row["verdict"]):  # older runs cached malformed verdicts
+                        self._cache[row["key"]] = row["verdict"]
 
     def judge(self, context: str, message: str, reply: str, reference: str | None = None) -> dict:
         key = _key(self.model, context, message, reply, reference)
@@ -72,18 +73,48 @@ class Judge:
             f"CONTEXT:\n{context}\n\nCUSTOMER:\n{message}\n\nREPLY:\n{reply}\n\n"
             + (f"REFERENCE:\n{reference}\n" if reference else "REFERENCE: (none)\n")
         )
-        raw, rec = self.llm.complete("judge", JUDGE_SYSTEM, user, max_tokens=1500,
-                                     mock_reply=json.dumps({"reply_type": "answer", "claims": [], "correctness": "n/a"}))
-        self.calls.append(rec)
-        parsed = parse_json(raw)
-        verdict = parsed or {"reply_type": "unparseable", "claims": [], "correctness": "n/a", "raw": raw}
+        mock = json.dumps({"reply_type": "answer", "claims": [], "correctness": "n/a"})
+        parsed = None
+        for attempt in range(2):
+            # A judge can return JSON that parses but is degenerate (misspelled keys,
+            # a claim repeated until max_tokens). That must not count as "ungrounded":
+            # retry once with a format reminder, then mark it unparseable.
+            prompt = user if attempt == 0 else user + "\nReturn ONLY the JSON object, keys exactly as specified, each claim once."
+            raw, rec = self.llm.complete("judge", JUDGE_SYSTEM, prompt, max_tokens=1500, mock_reply=mock)
+            self.calls.append(rec)
+            parsed = parse_json(raw)
+            if parsed is not None and well_formed(parsed):
+                break
+            parsed = None
+        verdict = parsed or {"reply_type": "unparseable", "claims": [], "correctness": "n/a", "raw": raw[:2000]}
         verdict.setdefault("claims", [])
-        if parsed and not self.llm.mock:  # a parse failure is retried next time, not cached
+        if parsed and not self.llm.mock:  # a malformed verdict is retried next time, not cached
             self._cache[key] = verdict
             CACHE.parent.mkdir(exist_ok=True)
             with CACHE.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps({"key": key, "verdict": verdict}, ensure_ascii=False) + "\n")
         return verdict
+
+
+_REPLY_TYPES = {"answer", "refusal", "ack"}
+_VERDICTS = {"supported", "unsupported", "contradicted"}
+_CORRECTNESS = {"correct", "partial", "incorrect", "n/a"}
+
+
+def well_formed(v: dict) -> bool:
+    """The verdict follows the schema: known reply type and correctness, and every
+    claim has text and a known verdict, with no claim repeated."""
+    claims = v.get("claims")
+    if v.get("reply_type") not in _REPLY_TYPES or v.get("correctness", "n/a") not in _CORRECTNESS:
+        return False
+    if not isinstance(claims, list):
+        return False
+    texts = []
+    for c in claims:
+        if not isinstance(c, dict) or not c.get("claim") or c.get("verdict") not in _VERDICTS:
+            return False
+        texts.append(c["claim"])
+    return len(texts) == len(set(texts))
 
 
 def grounded(verdict: dict) -> bool | None:
