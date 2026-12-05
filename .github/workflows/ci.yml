@@ -1,0 +1,27 @@
+name: ci
+# Free checks only: no API key, no paid calls.
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      FASTEMBED_CACHE_PATH: /home/runner/.cache/fastembed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/cache@v4
+        with:
+          path: /home/runner/.cache/fastembed
+          key: fastembed-potion-multilingual-128M
+      - run: pip install -r requirements.txt
+      - name: unit tests (every step that replaced a model call)
+        run: python -m pytest -q
+      - name: label audit
+        run: python -m harness.labels
+      - name: retrieval eval (no model calls)
+        run: python -m harness.retrieval_eval
+      - name: end-to-end harness, mock provider
+        run: python -m harness.run --all --mock --no-judge
